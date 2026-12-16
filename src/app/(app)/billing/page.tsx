@@ -42,6 +42,8 @@ export default async function BillingPage() {
   const scheduled = plans.find((p) => p.id === sub?.scheduled_plan_id);
   const mode = billingMode();
   const paid = current && current.price_kobo > 0;
+  // A paid plan with no end date was granted by the platform owner (complimentary / lifetime).
+  const lifetime = Boolean(paid && sub && sub.status === "active" && !sub.current_period_end);
   const canPay = ws.isManager && mode !== "unconfigured";
 
   return (
@@ -68,6 +70,7 @@ export default async function BillingPage() {
               {sub && paid && <Badge variant="outline">{STATUS_LABEL[sub.status] ?? sub.status}</Badge>}
               {sub?.provider === "demo" && <Badge variant="outline">Demo</Badge>}
             </p>
+            {lifetime && <p className="text-muted-foreground">Complimentary plan with no end date. Nothing to pay.</p>}
             {paid && sub?.current_period_end && (
               <p className="text-muted-foreground">
                 {sub.cancel_at_period_end ? "Ends" : sub.recurring ? "Renews" : "Paid through"} {formatDate(sub.current_period_end)}
@@ -76,7 +79,7 @@ export default async function BillingPage() {
             )}
             {scheduled && <p className="text-muted-foreground">Switching to {scheduled.name} when this period ends.</p>}
             {sub?.status === "past_due" && <p className="text-red-700">Your last renewal payment failed. Paid features stay on until {formatDate(sub.current_period_end)}.</p>}
-            {ws.isManager && paid && sub && (
+            {ws.isManager && paid && sub && !lifetime && (
               <div className="mt-1 flex flex-wrap gap-2">
                 {sub.cancel_at_period_end || scheduled ? (
                   <ActionButton size="sm" variant="outline" action={resume}>Keep {ent.plan_name}</ActionButton>
@@ -123,7 +126,7 @@ export default async function BillingPage() {
               </ul>
               <div className="mt-5">
                 {isCurrent ? (
-                  p.price_kobo > 0 && canPay && !sub?.recurring ? (
+                  p.price_kobo > 0 && canPay && !sub?.recurring && !lifetime ? (
                     <ActionButton className="w-full" variant="outline" action={checkout.bind(null, p.code)}>Renew for another month</ActionButton>
                   ) : (
                     <p className="text-center text-sm text-muted-foreground">Your current plan</p>
@@ -136,7 +139,7 @@ export default async function BillingPage() {
                   <ActionButton
                     className="w-full"
                     variant="outline"
-                    disabled={!ws.isManager || !paid}
+                    disabled={!ws.isManager || !paid || lifetime}
                     action={changePlan.bind(null, p.code)}
                     confirm={{ title: `Switch to ${p.name}?`, description: `The change happens when your current period ends (${formatDate(sub?.current_period_end ?? null)}). Until then you keep ${ent.plan_name}.`, confirmLabel: "Schedule change" }}
                   >
