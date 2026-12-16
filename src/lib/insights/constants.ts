@@ -1,0 +1,1 @@
+export const MIN_REVIEWS_FOR_INSIGHTS = 3;

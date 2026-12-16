@@ -1,0 +1,36 @@
+/** Pure billing-period maths (unit tested). */
+
+/** Same day next month, clamped to the month's last day (Jan 31 -> Feb 28/29). */
+export function addOneMonth(d: Date) {
+  const out = new Date(d.getTime());
+  const day = out.getUTCDate();
+  out.setUTCDate(1);
+  out.setUTCMonth(out.getUTCMonth() + 1);
+  const lastDay = new Date(Date.UTC(out.getUTCFullYear(), out.getUTCMonth() + 1, 0)).getUTCDate();
+  out.setUTCDate(Math.min(day, lastDay));
+  return out;
+}
+
+/**
+ * Period granted by a successful payment.
+ *  - Renewing the SAME plan while it is still running extends from its end.
+ *  - Anything else (new plan, upgrade, lapsed plan) starts now.
+ *    Upgrades are not prorated in this release (documented).
+ */
+export function periodForPayment(opts: {
+  now: Date;
+  currentPlanId: string | null;
+  currentPeriodEnd: Date | null;
+  paidPlanId: string;
+}) {
+  const running = opts.currentPeriodEnd && opts.currentPeriodEnd > opts.now;
+  const start = running && opts.currentPlanId === opts.paidPlanId ? opts.currentPeriodEnd! : opts.now;
+  return { start, end: addOneMonth(start) };
+}
+
+export type PlanChange = "upgrade" | "downgrade" | "same" | "renew";
+
+export function classifyChange(currentPriceKobo: number, targetPriceKobo: number, samePlan: boolean, isRunning: boolean): PlanChange {
+  if (samePlan) return isRunning ? "same" : "renew";
+  return targetPriceKobo > currentPriceKobo ? "upgrade" : "downgrade";
+}
