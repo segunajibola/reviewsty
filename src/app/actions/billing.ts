@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/auth";
 import { checkManager } from "@/lib/entitlements";
 import type { ActionState } from "@/lib/action";
-import { siteOrigin } from "@/lib/request";
+import { requestOrigin } from "@/lib/request";
 import { isServiceRoleConfigured } from "@/lib/server-env";
 import { cancelAtPeriodEnd, getPlans, recordDemoResult, resumeSubscription, scheduleDowngrade, startCheckout } from "@/lib/billing/service";
 
@@ -18,7 +18,7 @@ export async function checkout(planCode: string): Promise<ActionState> {
   const denied = checkManager(ws) ?? notReady();
   if (denied) return denied;
   if (!/^[a-z0-9_]{2,32}$/.test(planCode)) return { error: "Unknown plan." };
-  const res = await startCheckout({ businessId: ws.business.id, userId: ws.userId, email: ws.email, planCode, origin: await siteOrigin() });
+  const res = await startCheckout({ businessId: ws.business.id, userId: ws.userId, email: ws.email, planCode, origin: await requestOrigin() });
   if ("error" in res) return { error: res.error };
   redirect(res.url);
 }

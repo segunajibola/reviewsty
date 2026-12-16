@@ -1,7 +1,7 @@
 export const siteConfig = {
   name: process.env.NEXT_PUBLIC_APP_NAME || "Reviewsty",
-  tagline: "Understand your customers. Fix what matters. Get better every month.",
+  tagline: "Find out what your customers really think, and what to fix next.",
   description:
-    "Collect honest customer feedback with links, QR codes and WhatsApp, then let AI turn it into clear problems, practical improvement plans and progress you can measure.",
+    "Get honest feedback from your customers with a simple link, QR code or WhatsApp message. Reviewsty shows you what they love, what bothers them, and simple steps to do better.",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "",
 };

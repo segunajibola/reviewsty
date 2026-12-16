@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/lib/action";
 import { fieldErrors, forgotSchema, loginSchema, registerSchema, resetSchema } from "@/lib/validation";
-import { siteOrigin } from "@/lib/request";
+import { requestOrigin } from "@/lib/request";
 
 /** Only allow same-site relative redirects (prevents open redirects). */
 function safeNext(next: unknown, fallback = "/dashboard") {
@@ -34,7 +34,7 @@ export async function signUp(input: unknown, next?: string): Promise<ActionState
     password,
     options: {
       data: { full_name },
-      emailRedirectTo: `${await siteOrigin()}/auth/confirm?next=${encodeURIComponent(target)}`,
+      emailRedirectTo: `${await requestOrigin()}/auth/confirm?next=${encodeURIComponent(target)}`,
     },
   });
   if (error) {
@@ -56,7 +56,7 @@ export async function requestPasswordReset(input: unknown): Promise<ActionState>
   const parsed = forgotSchema.safeParse(input);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${await siteOrigin()}/auth/confirm?next=/reset-password` });
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${await requestOrigin()}/auth/confirm?next=/reset-password` });
   // Same response whether or not the account exists (no account enumeration).
   return { ok: true, message: "If an account exists for that email, a reset link is on its way." };
 }
