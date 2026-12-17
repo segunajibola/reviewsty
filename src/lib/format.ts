@@ -35,6 +35,17 @@ export function pct(part: number, whole: number) {
   return Math.round((part / whole) * 100);
 }
 
+/**
+ * The customer's own words for a one-line preview. Form reviews are stored as
+ * "question\nanswer" blocks, so the question lines are dropped; chat reviews
+ * are already just the customer's messages.
+ */
+export function answerExcerpt(content: string, mode?: string | null) {
+  const blocks = content.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const parts = mode === "conversation" ? blocks : blocks.map((b) => (b.includes("\n") ? b.slice(b.indexOf("\n") + 1) : b));
+  return parts.join(" · ").replace(/\s*\n+\s*/g, " ").trim();
+}
+
 export function truncate(text: string, n: number) {
   return text.length > n ? text.slice(0, n - 1).trimEnd() + "…" : text;
 }

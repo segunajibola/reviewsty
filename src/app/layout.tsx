@@ -3,13 +3,14 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { siteConfig } from "@/config/site";
+import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(publicEnv.siteUrl || "http://localhost:3000"),
   title: { default: `${siteConfig.name} — customer feedback that helps you improve`, template: `%s · ${siteConfig.name}` },
   description: siteConfig.description,
 };

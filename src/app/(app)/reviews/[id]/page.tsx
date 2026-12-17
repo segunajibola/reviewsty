@@ -108,8 +108,8 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="grid content-start gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           <Section title="Customer feedback" description="Exactly as the customer submitted it.">
             <div className="grid gap-4">
               {review.rating && (
@@ -162,7 +162,7 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
           </Section>
         </div>
 
-        <div className="grid content-start gap-6">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           {ready && (review.attention_status || review.contact_requested) && (
             <Section
               title={review.attention_status === "resolved" ? "Follow-up: resolved" : review.attention_status === "open" ? "Needs attention" : "Customer asked to be contacted"}

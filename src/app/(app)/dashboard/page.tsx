@@ -13,7 +13,7 @@ import { ReviewList, reviewListSelect, type ReviewListItem } from "@/components/
 import { VolumeChart } from "@/components/charts/charts";
 import { monthsBetween, shareOrNull } from "@/lib/analytics";
 import { MIN_SAMPLE } from "@/lib/constants";
-import { formatDate, formatMonth, pct, timeAgo, truncate } from "@/lib/format";
+import { answerExcerpt, formatDate, formatMonth, pct, timeAgo, truncate } from "@/lib/format";
 import type { BusinessInsight, ImprovementRecommendation } from "@/types/db";
 import { GettingStarted } from "@/components/app/checklist";
 
@@ -62,7 +62,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     ? await Promise.all([
         supabase
           .from("reviews")
-          .select("id, customer_name, rating, content, created_at, contact_requested", { count: "exact" })
+          .select("id, customer_name, rating, content, mode, created_at, contact_requested", { count: "exact" })
           .eq("business_id", b)
           .eq("attention_status", "open")
           .eq("is_archived", false)
@@ -72,7 +72,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       ])
     : [{ data: [], count: 0 }, { count: 0 }];
   const openCount = openRes.count ?? 0;
-  const openRows = (openRes.data ?? []) as { id: string; customer_name: string | null; rating: number | null; content: string; created_at: string; contact_requested: boolean }[];
+  const openRows = (openRes.data ?? []) as { id: string; customer_name: string | null; rating: number | null; content: string; mode: string | null; created_at: string; contact_requested: boolean }[];
   const resolved30 = resolvedRes.count ?? 0;
 
   const warnings: string[] = [];
@@ -111,12 +111,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <ul className="divide-y divide-amber-200 dark:divide-amber-900">
             {openRows.map((r) => (
               <li key={r.id}>
-                <Link href={`/reviews/${r.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm hover:bg-amber-100/50 dark:hover:bg-amber-950/50">
-                  <span className="font-medium">{r.customer_name || "Anonymous"}</span>
-                  <Stars rating={r.rating} />
-                  {r.contact_requested && <span className="text-xs text-emerald-700 dark:text-emerald-400">Wants a call back</span>}
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{truncate(r.content.replace(/\n+/g, " · "), 120) || "Rating only"}</span>
-                  <span className="text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
+                <Link href={`/reviews/${r.id}`} className="grid gap-0.5 px-4 py-2.5 text-sm hover:bg-amber-100/50 dark:hover:bg-amber-950/50">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-medium">{r.customer_name || "Anonymous"}</span>
+                    <Stars rating={r.rating} />
+                    {r.contact_requested && <span className="text-xs text-emerald-700 dark:text-emerald-400">Wants a call back</span>}
+                    <span className="ml-auto text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
+                  </span>
+                  <span className="truncate text-muted-foreground">{truncate(answerExcerpt(r.content, r.mode), 120) || "Rating only"}</span>
                 </Link>
               </li>
             ))}

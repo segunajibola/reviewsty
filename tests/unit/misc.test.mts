@@ -77,3 +77,22 @@ test("sharing: consent is an optional boolean; share input is validated", () => 
   assert.equal(shareSchema.safeParse({ quote: "Great food", attribution: "Chief Ada" }).success, false, "no free-text names");
   assert.equal(shareSchema.safeParse({ quote: "x".repeat(601), attribution: "anonymous" }).success, false);
 });
+
+test("answerExcerpt shows the customer's words, not the questions", async () => {
+  const { answerExcerpt } = await import("@/lib/format");
+  const form = "What did you like most about our service?\nThe rice was good.\n\nWas there anything we could have done better?\nDrinks took too long.\nAnd it was hot.";
+  assert.equal(answerExcerpt(form, "form"), "The rice was good. · Drinks took too long. And it was hot.");
+  assert.equal(answerExcerpt("Great service?\n\nYes, really great", "conversation"), "Great service? · Yes, really great");
+  assert.equal(answerExcerpt("", "form"), "");
+});
+
+test("shared links never use localhost on a deployed site", async () => {
+  const { resolveSiteUrl } = await import("@/lib/env");
+  const prod = { VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "reviewsty.vercel.app" };
+  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "https://reviewsty.vercel.app/" }), "https://reviewsty.vercel.app");
+  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), "https://reviewsty.vercel.app");
+  assert.equal(resolveSiteUrl({ ...prod }), "https://reviewsty.vercel.app");
+  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "https://reviews.example.ng" }), "https://reviews.example.ng");
+  // On a dev PC a localhost setting is respected.
+  assert.equal(resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), "http://localhost:3000");
+});

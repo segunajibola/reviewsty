@@ -127,8 +127,8 @@ export function SharePanel({
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
+    <div className="grid min-w-0 grid-cols-1 gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-2">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Card design">
           {CARD_STYLES.map((st) => (
             <button key={st.id} type="button" onClick={() => setCardStyle(st.id)} aria-pressed={cardStyle === st.id} className={cn("rounded-md border px-2 py-1 text-xs", cardStyle === st.id ? "border-primary bg-accent font-medium" : "text-muted-foreground")}>

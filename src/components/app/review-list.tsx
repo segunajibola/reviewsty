@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MessageSquareText, Sparkles } from "lucide-react";
 import { SentimentBadge, Stars } from "@/components/app/bits";
-import { timeAgo, truncate } from "@/lib/format";
+import { answerExcerpt, timeAgo, truncate } from "@/lib/format";
 import type { Review } from "@/types/db";
 
 export type ReviewListItem = Pick<Review, "id" | "customer_name" | "rating" | "content" | "sentiment" | "created_at" | "mode" | "attention_status" | "language" | "input_method"> & {
@@ -31,7 +31,7 @@ export function ReviewList({ reviews, showCampaign = true }: { reviews: ReviewLi
                 {truncate(r.analysis.summary, 220)}
               </p>
             ) : (
-              <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-muted-foreground">{truncate(r.content.replace(/\n+/g, " · "), 220) || "Rating only"}</p>
+              <p className="mt-1 line-clamp-2 whitespace-pre-line text-sm text-muted-foreground">{truncate(answerExcerpt(r.content, r.mode), 220) || "Rating only"}</p>
             )}
             <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
               {showCampaign && r.campaign?.name && <span className="rounded bg-muted px-1.5 py-0.5">{r.campaign.name}</span>}

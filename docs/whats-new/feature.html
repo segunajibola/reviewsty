@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reviewsty feature</title>
+<!--
+  One feature per image (1080x1350). Render with: node docs/whats-new/render.mjs
+  Every phone/browser picture is a real screenshot from the walkthrough
+  (npm run test:ui, throwaway "Amala Corner" data) copied into ./shots.
+  data-top on an <img> scrolls the screenshot to that y (in screenshot pixels).
+-->
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="brand">
+    <div class="mark">R</div>
+    <div class="name">Reviewsty</div>
+    <div class="pill" id="pill">New feature</div>
+  </div>
+
+  <!-- 0. Overview -->
+  <section class="slide" data-id="overview" data-file="00-whats-new" data-accent="#a5b4fc" data-glow="rgba(99,102,241,.32)" data-pill="What's new">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg> December update</div>
+    <h1>More reviews.<br><em>Fewer unhappy customers.</em></h1>
+    <p class="sub">Everything new in Reviewsty to collect honest feedback, fix problems fast and grow.</p>
+    <div class="stage" style="align-items:center">
+      <div class="grid">
+        <div><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Google review button</div>
+        <div><svg viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></svg> Needs-attention alerts</div>
+        <div><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg> WhatsApp follow-up</div>
+        <div><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg> QR posters &amp; stickers</div>
+        <div><svg viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg> 5 languages</div>
+        <div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg> Message templates</div>
+        <div><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/></svg> Website review widget</div>
+        <div><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 13l3 3 5-6"/></svg> 3 share-card designs</div>
+        <div><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg> Staff mentions</div>
+        <div><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> Monthly PDF report</div>
+        <div><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Getting-started checklist</div>
+        <div><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Yearly plans, 2 months free</div>
+        <div><svg viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg> Refer a business</div>
+        <div><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Browser alerts (opt-in)</div>
+      </div>
+    </div>
+    <footer><span><span class="dot"></span>Sign in to <b>reviewsty.vercel.app</b></span><span>One card per feature follows</span></footer>
+  </section>
+
+  <!-- 1. Google review button -->
+  <section class="slide" data-id="google" data-file="01-google-reviews" data-accent="#86efac" data-glow="rgba(34,197,94,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg> Google review button</div>
+    <h1>Turn feedback into<br><em>Google reviews.</em></h1>
+    <p class="sub">After sending feedback, every customer is invited to post on Google too. The same invite for everyone, whatever their rating.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/05-public-thanks-google-mobile.png" data-top="420" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Settings → <b>Google reviews</b></span><span>Never only for happy customers</span></footer>
+  </section>
+
+  <!-- 2. Needs attention -->
+  <section class="slide" data-id="attention" data-file="02-needs-attention" data-accent="#fcd34d" data-glow="rgba(245,158,11,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></svg> Needs attention</div>
+    <h1>Unhappy customers<br><em>never slip by.</em></h1>
+    <p class="sub">Low ratings and negative feedback are flagged on your dashboard until you've dealt with them.</p>
+    <div class="stage">
+      <div class="col"><span class="tag">Dashboard</span><div class="phone"><div class="screen"><img src="shots/06b-dashboard-attention-mobile.png" alt=""></div></div></div>
+      <div class="col"><span class="tag">Reviews filter</span><div class="phone"><div class="screen"><img src="shots/07-reviews-needs-attention-mobile.png" data-top="490" alt=""></div></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Dashboard → <b>See all</b></span><span>Rating of 2 or below, or negative tone</span></footer>
+  </section>
+
+  <!-- 3. Follow-up -->
+  <section class="slide" data-id="followup" data-file="03-complaint-follow-up" data-accent="#6ee7b7" data-glow="rgba(16,185,129,.26)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.5 8.5 0 1 1 21 11.5z"/></svg> Complaint follow-up</div>
+    <h1>Call back. Fix it.<br><em>Mark it resolved.</em></h1>
+    <p class="sub">Customers can ask you to contact them. Open WhatsApp with a ready message, then note what you did.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/08-complaint-followup-mobile.png" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Open any flagged review</span><span>Only with the customer's consent · you press send</span></footer>
+  </section>
+
+  <!-- 4. Browser alerts (mock-up with the exact text the app sends) -->
+  <section class="slide" data-id="alerts" data-file="04-browser-alerts" data-accent="#fda4af" data-glow="rgba(244,63,94,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> Browser alerts</div>
+    <h1>Know the moment<br><em>a customer is unhappy.</em></h1>
+    <p class="sub">Turn on alerts on your phone or computer. One alert per review, and never the customer's words on your lock screen.</p>
+    <div class="stage">
+      <div class="lock">
+        <div class="clock"><div class="t">1:42</div><div class="d">Thursday, 17 December</div></div>
+        <div class="notif">
+          <div class="app"><span class="mark">R</span> Reviewsty · now</div>
+          <h3>Amala Corner: feedback needs attention</h3>
+          <p>New 2-star feedback needs attention.</p>
+        </div>
+      </div>
+    </div>
+    <footer><span><span class="dot"></span>Settings → <b>Alerts</b></span><span>Opt-in, per device</span></footer>
+  </section>
+
+  <!-- 5. QR materials -->
+  <section class="slide" data-id="qr" data-file="05-qr-posters" data-accent="#93c5fd" data-glow="rgba(59,130,246,.26)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg> QR posters &amp; stickers</div>
+    <h1>Print it. Stick it.<br><em>Collect feedback.</em></h1>
+    <p class="sub">A4 poster, table tent, sticker sheet and receipt slip, ready to print in five languages.</p>
+    <div class="stage">
+      <div class="col"><div class="phone"><div class="screen"><img src="shots/09-promote-qr-mobile.png" data-top="330" alt=""></div></div></div>
+      <div class="col" style="align-self:center"><img src="shots/qr-poster.png" alt="" style="width:430px;border-radius:10px;box-shadow:0 40px 120px rgba(0,0,0,.6);transform:rotate(3deg)"></div>
+    </div>
+    <footer><span><span class="dot"></span><b>Get More Reviews</b> → QR posters</span><span>Every QR checked against its link</span></footer>
+  </section>
+
+  <!-- 6. Languages -->
+  <section class="slide" data-id="languages" data-file="06-five-languages" data-accent="#c4b5fd" data-glow="rgba(139,92,246,.28)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg> Five languages</div>
+    <h1>Feedback in the language<br><em>your customers speak.</em></h1>
+    <p class="sub">English, Pidgin, Yorùbá, Igbo and Hausa. Customers' own words are always kept exactly as written.</p>
+    <div class="stage">
+      <div class="col"><span class="tag">Yorùbá</span><div class="phone"><div class="screen"><img src="shots/02-public-yoruba-mobile.png" alt=""></div></div></div>
+      <div class="col"><span class="tag">Pidgin</span><div class="phone"><div class="screen"><img src="shots/02b-public-pidgin-mobile.png" alt=""></div></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Pick the language on your QR poster</span><span>Plus a light version for slow data</span></footer>
+  </section>
+
+  <!-- 7. Templates -->
+  <section class="slide" data-id="templates" data-file="07-message-templates" data-accent="#5eead4" data-glow="rgba(20,184,166,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg> Message templates</div>
+    <h1>The right words,<br><em>one tap away.</em></h1>
+    <p class="sub">Ready messages for WhatsApp, SMS and email, for restaurants, salons and freelancers. Your link is already in.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/10-promote-templates-mobile.png" data-top="700" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span><b>Get More Reviews</b> → Message templates</span><span>You send them yourself</span></footer>
+  </section>
+
+  <!-- 8. Widget -->
+  <section class="slide" data-id="widget" data-file="08-website-widget" data-accent="#a5b4fc" data-glow="rgba(99,102,241,.30)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/></svg> Website widget</div>
+    <h1>Real reviews<br><em>on your website.</em></h1>
+    <p class="sub">Paste one snippet. It shows only reviews customers agreed to share, and you can switch it off any time.</p>
+    <div class="stage" style="flex-direction:column;align-items:center;justify-content:center;gap:28px">
+      <div class="browser" style="width:900px"><div class="bar"><i></i><i></i><i></i><span>your-website.com</span></div><div class="view" style="height:240px"><img src="shots/34-widget-embed-desktop.png" alt="" style="width:190%"></div></div>
+      <div class="browser" style="width:900px"><div class="bar"><i></i><i></i><i></i><span>your-website.com · dark theme, grid</span></div><div class="view" style="height:270px;background:#0b0b10"><img src="shots/35-widget-embed-dark-grid-desktop.png" alt="" style="width:190%"></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Settings → <b>Website widget</b></span><span>No passwords or keys in the snippet</span></footer>
+  </section>
+
+  <!-- 9. Share cards -->
+  <section class="slide" data-id="sharecards" data-file="09-share-card-designs" data-accent="#f9a8d4" data-glow="rgba(236,72,153,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 13l3 3 5-6"/></svg> Share-card designs</div>
+    <h1>Show off great reviews<br><em>in your style.</em></h1>
+    <p class="sub">Classic, Bold or Minimal, sized for posts, stories and links. Only with the customer's permission.</p>
+    <div class="stage">
+      <div class="cards">
+        <img src="shots/20-share-card-classic-square.png" alt="" style="width:400px;left:10px;bottom:40px;transform:rotate(-6deg)">
+        <img src="shots/20-share-card-minimal-story.png" alt="" style="width:300px;left:368px;bottom:0;z-index:2">
+        <img src="shots/20-share-card-bold-square.png" alt="" style="width:400px;right:10px;bottom:40px;transform:rotate(6deg)">
+      </div>
+    </div>
+    <footer><span><span class="dot"></span>Open a review → <b>Share publicly</b></span><span>Exact words · first name only</span></footer>
+  </section>
+
+  <!-- 10. Staff mentions -->
+  <section class="slide" data-id="staff" data-file="10-staff-mentions" data-accent="#fdba74" data-glow="rgba(249,115,22,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg> Staff mentions · Business plan</div>
+    <h1>See who customers<br><em>are talking about.</em></h1>
+    <p class="sub">Add your team's names. Reviewsty shows each review that mentions them, word for word, so you can thank and coach.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/16-analytics-staff-mobile.png" data-top="440" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Analytics → <b>Staff</b></span><span>No verdict until 5 mentions</span></footer>
+  </section>
+
+  <!-- 11. Monthly report -->
+  <section class="slide" data-id="report" data-file="11-monthly-report" data-accent="#7dd3fc" data-glow="rgba(14,165,233,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg> Monthly report</div>
+    <h1>Your month,<br><em>on one page.</em></h1>
+    <p class="sub">A PDF of what customers praised and complained about, and how you followed up. Built only from your real reviews.</p>
+    <div class="stage" style="align-items:center">
+      <div style="width:820px;height:560px;overflow:hidden;border-radius:14px;box-shadow:0 40px 120px rgba(0,0,0,.6);background:#fff"><img src="shots/monthly-report.png" alt="" style="width:100%;display:block"></div>
+    </div>
+    <footer><span><span class="dot"></span>Menu → <b>Monthly Report</b></span><span>Compares months only with enough data</span></footer>
+  </section>
+
+  <!-- 12. Checklist -->
+  <section class="slide" data-id="checklist" data-file="12-getting-started" data-accent="#a5b4fc" data-glow="rgba(99,102,241,.30)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Getting started</div>
+    <h1>Seven steps to your<br><em>first great review.</em></h1>
+    <p class="sub">A checklist on your dashboard that ticks itself off as you go. Hide it whenever you like.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/06-dashboard-mobile.png" data-top="715" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>On your <b>Dashboard</b></span><span>Updates from what you've really done</span></footer>
+  </section>
+
+  <!-- 13. Yearly plans -->
+  <section class="slide" data-id="yearly" data-file="13-yearly-plans" data-accent="#86efac" data-glow="rgba(34,197,94,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Yearly plans</div>
+    <h1>Pay yearly,<br><em>get 2 months free.</em></h1>
+    <p class="sub">Pro and Business now come yearly at 10× the monthly price. Each yearly payment adds 12 months to your plan.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/18b-billing-yearly-plans-mobile.png" data-top="800" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span><b>Billing</b> → Yearly</span><span>Prices in Naira</span></footer>
+  </section>
+
+  <!-- 14. Referrals -->
+  <section class="slide" data-id="referrals" data-file="14-referrals" data-accent="#f0abfc" data-glow="rgba(217,70,239,.24)">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg> Refer a business</div>
+    <h1>Share Reviewsty,<br><em>get a free month.</em></h1>
+    <p class="sub">When a business you refer pays for a plan, you get one month free. Track every referral in Settings.</p>
+    <div class="stage">
+      <div class="phone big"><div class="screen"><img src="shots/17-settings-referrals-mobile.png" data-top="370" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Settings → <b>Referrals</b></span><span>Checked by our team before it's applied</span></footer>
+  </section>
+
+  <!-- 15. Platform admin (internal) -->
+  <section class="slide" data-id="admin" data-file="15-platform-admin" data-accent="#cbd5e1" data-glow="rgba(148,163,184,.22)" data-pill="For the Reviewsty team">
+    <div class="kicker"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Platform admin</div>
+    <h1>The whole platform<br><em>at a glance.</em></h1>
+    <p class="sub">Users, businesses, plans and referrals. Revenue counts only verified real payments, never complimentary plans.</p>
+    <div class="stage" style="flex-direction:column;align-items:center;justify-content:center;gap:28px">
+      <div class="browser"><div class="bar"><i></i><i></i><i></i><span>reviewsty.vercel.app/admin</span></div><div class="view" style="height:250px"><img src="shots/36-admin-overview-desktop.png" alt=""></div></div>
+      <div class="browser"><div class="bar"><i></i><i></i><i></i><span>reviewsty.vercel.app/admin/businesses</span></div><div class="view" style="height:200px"><img src="shots/38-admin-business-detail-desktop.png" data-top="60" alt=""></div></div>
+    </div>
+    <footer><span><span class="dot"></span>Allow-listed admins only</span><span>Checked on the server, every page</span></footer>
+  </section>
+
+  <script>
+    const id = location.hash.slice(1) || 'overview'
+    const slide = document.querySelector(`.slide[data-id="${id}"]`)
+    slide.classList.add('on')
+    document.body.style.setProperty('--accent', slide.dataset.accent)
+    document.body.style.setProperty('--glow', slide.dataset.glow)
+    if (slide.dataset.pill) document.getElementById('pill').textContent = slide.dataset.pill
+    // Scroll screenshots to the part that matters (data-top is in screenshot pixels).
+    const place = (img) => { if (img.dataset.top) img.style.marginTop = `-${(img.dataset.top * img.clientWidth) / img.naturalWidth}px` }
+    slide.querySelectorAll('img[data-top]').forEach((img) => (img.complete ? place(img) : img.addEventListener('load', () => place(img))))
+  </script>
+</body>
+</html>

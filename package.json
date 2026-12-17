@@ -12,7 +12,8 @@
     "test:unit": "node --import ./tests/unit/register.mjs --test \"tests/unit/*.test.mts\"",
     "test:db": "node tests/db/rls.test.mts",
     "test:live": "node --env-file=.env.local tests/live/smoke.live.mts",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "test:ui": "node --env-file=.env.local scripts/ui-walkthrough.mts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
