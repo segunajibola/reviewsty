@@ -100,6 +100,10 @@ export default async function PublicReviewPage({ params, searchParams }: PagePro
         <Link href={href({ lite: !lite })} prefetch={false} className="text-muted-foreground underline underline-offset-2">
           {lite ? t.full : t.light}
         </Link>
+        <span className="text-muted-foreground"> · </span>
+        <Link href="/privacy" target="_blank" prefetch={false} className="text-muted-foreground underline underline-offset-2">
+          {t.privacy}
+        </Link>
       </p>
     </Shell>
   );

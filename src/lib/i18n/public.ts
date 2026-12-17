@@ -77,6 +77,8 @@ export interface PublicDict {
   limitReached: (business: string) => string;
   light: string;
   full: string;
+  /** Link to the Privacy Policy. */
+  privacy: string;
   language: string;
   opener: (business: string) => string;
   questions: Record<string, string>;
@@ -134,6 +136,7 @@ const en: PublicDict = {
   limitReached: (b) => `${b} isn't accepting more feedback this month. Please try again next month.`,
   light: "Use light version (less data)",
   full: "Use full version",
+  privacy: "Privacy",
   language: "Language",
   opener: (b) => `Thanks for taking a moment to share your experience with ${b}. How did it go?`,
   questions: {},
@@ -189,6 +192,7 @@ const pcm: PublicDict = {
   limitReached: (b) => `${b} no dey collect more feedback this month. Abeg try again next month.`,
   light: "Use light version (e no go use plenty data)",
   full: "Use full version",
+  privacy: "Privacy",
   language: "Language",
   opener: (b) => `Thank you say you wan tell us how ${b} take treat you. How e take go?`,
   questions: {
@@ -252,6 +256,7 @@ const yo: PublicDict = {
   limitReached: (b) => `${b} kò gba èsì mọ́ ní oṣù yìí. Jọ̀wọ́ gbìyànjú ní oṣù tó ń bọ̀.`,
   light: "Lo ẹ̀yà fífúyẹ́ (dátà díẹ̀)",
   full: "Lo ẹ̀yà kíkún",
+  privacy: "Ìpamọ́",
   language: "Èdè",
   opener: (b) => `Ẹ ṣé tí ẹ fẹ́ sọ fún wa nípa ìrírí yín pẹ̀lú ${b}. Báwo ló ṣe lọ?`,
   questions: {
@@ -315,6 +320,7 @@ const ig: PublicDict = {
   limitReached: (b) => `${b} anaghị anabata nzaghachi ọzọ n'ọnwa a. Biko nwaa n'ọnwa ọzọ.`,
   light: "Jiri ụdị dị mfe (data pere mpe)",
   full: "Jiri ụdị zuru ezu",
+  privacy: "Nzuzo",
   language: "Asụsụ",
   opener: (b) => `Daalụ maka ịgwa anyị gbasara ahụmịhe gị na ${b}. Kedu ka o si gaa?`,
   questions: {
@@ -378,6 +384,7 @@ const ha: PublicDict = {
   limitReached: (b) => `${b} ba ya karɓar ƙarin ra'ayoyi a wannan wata. Don Allah ka gwada wata mai zuwa.`,
   light: "Yi amfani da sigar mai sauƙi (ƙaramin data)",
   full: "Yi amfani da cikakkiyar siga",
+  privacy: "Sirri",
   language: "Harshe",
   opener: (b) => `Na gode da kake so ka faɗa mana yadda ka ji game da ${b}. Yaya abin ya kasance?`,
   questions: {

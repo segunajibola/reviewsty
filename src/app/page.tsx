@@ -343,7 +343,11 @@ export default async function Home() {
         <div className="border-t">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground">
             <span>© {new Date().getFullYear()} {siteConfig.name}. All rights reserved.</span>
-            <span>Prices in Nigerian Naira (₦).</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+              <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
+              <span>Prices in Nigerian Naira (₦).</span>
+            </div>
           </div>
         </div>
       </footer>

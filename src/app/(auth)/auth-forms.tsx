@@ -72,6 +72,11 @@ export function RegisterForm({ next }: { next?: string }) {
         <Input id="password" type="password" autoComplete="new-password" aria-invalid={!!e.password} {...form.register("password")} />
       </Field>
       <SubmitButton pending={pending} pendingText="Creating account…" className="w-full">Create account</SubmitButton>
+      <p className="text-center text-xs text-muted-foreground">
+        By creating an account you agree to our{" "}
+        <Link href="/terms" target="_blank" className="underline underline-offset-2 hover:text-foreground">Terms of Service</Link> and{" "}
+        <Link href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-foreground">Privacy Policy</Link>.
+      </p>
       <p className="text-center text-sm text-muted-foreground">
         Already have an account? <Link href="/login" className="font-medium text-primary">Sign in</Link>
       </p>
