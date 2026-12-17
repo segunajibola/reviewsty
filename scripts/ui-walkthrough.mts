@@ -419,6 +419,29 @@ async function main() {
   // ---- Desktop
   await page.viewport(1440, 900, false);
   await visit("30-dashboard-desktop", "/dashboard", heading("attention"));
+  // Both sidebar menus must open without crashing (a Base UI label outside a Group throws on open).
+  const openMenu = async (trigger: string, expectItem: string, shot: string) => {
+    const before = problems.length;
+    await page.waitFor(trigger, `menu trigger for ${shot}`);
+    const box = await page.eval<{ x: number; y: number }>(`(() => { const r = (${trigger}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+      await page.send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 });
+    }
+    await page.waitFor(byText("[role=menuitem]", expectItem), `"${expectItem}" in the open menu`, 8000);
+    await page.screenshot(shot);
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await sleep(300);
+    const fresh = problems.slice(before).filter((p) => !/favicon/.test(p));
+    if (fresh.length) throw new Error(fresh.join(" | "));
+    if (!(await page.eval<boolean>(`!!(${heading("attention")})`))) throw new Error("page content disappeared after opening the menu");
+  };
+  await step("sidebar workspace menu opens", () =>
+    openMenu(`[...document.querySelectorAll("aside button")].find(b => b.innerText.includes("Amala Corner"))`, "Business settings", "30b-workspace-menu-desktop"),
+  );
+  await step("sidebar account menu opens", () =>
+    openMenu(`[...document.querySelectorAll("aside button")].find(b => b.querySelector(".rounded-full"))`, "Account", "30c-account-menu-desktop"),
+  );
   await visit("31-complaint-followup-desktop", `/reviews/${d.complaint}`, byText("a", "WhatsApp"));
   await visit("32-promote-desktop", "/promote", heading("Get more reviews"));
   await visit("33-staff-desktop", "/analytics/staff", byText("div,td,li", "Amaka"));

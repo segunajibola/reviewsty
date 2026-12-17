@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { signOut } from "@/app/actions/auth";
@@ -95,13 +95,16 @@ function SidebarBody({ props, onNavigate }: { props: ShellProps; onNavigate?: ()
           }
         />
         <DropdownMenuContent className="w-56" align="start">
-          <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
-          {props.memberships.map((m) => (
-            <DropdownMenuItem key={m.business_id} onClick={() => m.business_id !== props.businessId && switchBusiness(m.business_id)}>
-              <span className="truncate">{m.name}</span>
-              <span className="ml-auto text-xs capitalize text-muted-foreground">{m.role}</span>
-            </DropdownMenuItem>
-          ))}
+          {/* Base UI requires a label to sit inside a Group, or opening the menu throws. */}
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+            {props.memberships.map((m) => (
+              <DropdownMenuItem key={m.business_id} onClick={() => m.business_id !== props.businessId && switchBusiness(m.business_id)}>
+                <span className="truncate">{m.name}</span>
+                <span className="ml-auto text-xs capitalize text-muted-foreground">{m.role}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<Link href="/settings" />}>Business settings</DropdownMenuItem>
         </DropdownMenuContent>
@@ -131,8 +134,10 @@ function SidebarBody({ props, onNavigate }: { props: ShellProps; onNavigate?: ()
             }
           />
           <DropdownMenuContent className="w-56" align="start">
-            <DropdownMenuLabel className="truncate">{props.email}</DropdownMenuLabel>
-            <DropdownMenuItem render={<Link href="/settings/account" />}>Account</DropdownMenuItem>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="truncate">{props.email}</DropdownMenuLabel>
+              <DropdownMenuItem render={<Link href="/settings/account" />}>Account</DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => signOut()}>
               <LogOut /> Sign out
