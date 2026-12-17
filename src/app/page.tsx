@@ -78,7 +78,7 @@ const FAQ = [
   { q: "Will you post my customers' reviews online?", a: "Never on your behalf. You decide what to share, and only reviews where the customer ticked “you may share my feedback” can be shared. We only show their first name, or no name at all." },
   { q: "Will you make up reviews or ratings for my business?", a: "No. Every review, rating and number in Reviewsty comes from real customers. Suggestions are clearly marked as suggestions, and each problem links to the actual comments behind it." },
   { q: "How do I pay, and can I cancel?", a: "Plans are paid monthly in Naira. You can cancel or switch plans whenever you like; you keep your paid features until the end of the month you paid for." },
-  { q: "Is it only for big businesses?", a: "Not at all. Reviewsty is made for small businesses, shops and one-person services. The Free plan is enough to start getting useful feedback today." },
+  { q: "Is it only for big businesses?", a: "Not at all. Reviewsty works for one-person services, shops and busy restaurants alike. The Free plan is enough to start getting useful feedback today." },
 ];
 
 async function loadPlans(): Promise<PlanCard[]> {
@@ -152,10 +152,7 @@ export default async function Home() {
         {/* Hero */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:py-20 lg:grid-cols-[1.2fr_1fr]">
           <div className="text-center lg:text-left">
-            <p className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-              <Star className="size-3.5 fill-primary text-primary" /> Made for small businesses
-            </p>
-            <h1 className="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">{siteConfig.tagline}</h1>
+            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">{siteConfig.tagline}</h1>
             <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground lg:mx-0">{siteConfig.description}</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <Link href={startHref} className={buttonVariants({ size: "lg" })}>{user ? "Go to dashboard" : "Start free today"}</Link>
@@ -310,7 +307,7 @@ export default async function Home() {
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1">
             <Logo />
-            <p className="mt-3 max-w-xs text-sm text-muted-foreground">Honest customer feedback and simple steps to improve, made for small businesses.</p>
+            <p className="mt-3 max-w-xs text-sm text-muted-foreground">Honest customer feedback and simple steps to improve.</p>
           </div>
           <div>
             <h3 className="text-sm font-semibold">Product</h3>
