@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Lightbulb, Megaphone, Plus } from "lucide-react";
-import { requireWorkspace } from "@/lib/auth";
+import { growthReady, requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isOpenAIConfigured, isServiceRoleConfigured } from "@/lib/server-env";
 import { usageSummary } from "@/lib/entitlements";
 import { billingMode } from "@/lib/billing/service";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { EmptyState, PageHeader, PriorityBadge, ScopeBadge, Section, Stat } from "@/components/app/bits";
-import { ReviewList, REVIEW_LIST_SELECT, type ReviewListItem } from "@/components/app/review-list";
+import { EmptyState, PageHeader, PriorityBadge, ScopeBadge, Section, Stat, Stars } from "@/components/app/bits";
+import { ReviewList, reviewListSelect, type ReviewListItem } from "@/components/app/review-list";
 import { VolumeChart } from "@/components/charts/charts";
 import { monthsBetween, shareOrNull } from "@/lib/analytics";
 import { MIN_SAMPLE } from "@/lib/constants";
-import { formatDate, formatMonth, pct } from "@/lib/format";
+import { formatDate, formatMonth, pct, timeAgo, truncate } from "@/lib/format";
 import type { BusinessInsight, ImprovementRecommendation } from "@/types/db";
+import { GettingStarted } from "@/components/app/checklist";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -34,7 +35,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     supabase.rpc("analytics_overview", { p_business: b, p_from: "2000-01-01T00:00:00Z", p_to: last30.p_to }),
     supabase.rpc("analytics_overview", last30),
     supabase.rpc("analytics_monthly", { p_business: b, p_from: yearFrom.toISOString(), p_to: last30.p_to }),
-    supabase.from("reviews").select(REVIEW_LIST_SELECT).eq("business_id", b).eq("is_archived", false).order("created_at", { ascending: false }).limit(5),
+    supabase.from("reviews").select(reviewListSelect(growthReady(ws))).eq("business_id", b).eq("is_archived", false).order("created_at", { ascending: false }).limit(5),
     supabase.from("business_insights").select("*").eq("business_id", b).in("status", ["open", "acknowledged"]).order("generated_at", { ascending: false }).limit(4),
     supabase.from("improvement_recommendations").select("id, insight_id, problem, actions, priority, difficulty, status").eq("business_id", b).eq("status", "new").order("created_at", { ascending: false }).limit(3),
     supabase.from("improvement_plans").select("status, actions:improvement_actions(is_done)").eq("business_id", b),
@@ -54,6 +55,25 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const doneActions = planRows.reduce((n, p) => n + p.actions.filter((a) => a.is_done).length, 0);
   const activeCampaigns = (campaigns.data ?? []).filter((c) => c.status === "active").length;
   const total = Number(all.total);
+
+  // Follow-ups (migration 8): works without push alerts.
+  const ready = growthReady(ws);
+  const [openRes, resolvedRes] = ready
+    ? await Promise.all([
+        supabase
+          .from("reviews")
+          .select("id, customer_name, rating, content, created_at, contact_requested", { count: "exact" })
+          .eq("business_id", b)
+          .eq("attention_status", "open")
+          .eq("is_archived", false)
+          .order("created_at", { ascending: false })
+          .limit(3),
+        supabase.from("reviews").select("id", { count: "exact", head: true }).eq("business_id", b).eq("attention_status", "resolved").gte("resolved_at", new Date(now.getTime() - 30 * DAY).toISOString()),
+      ])
+    : [{ data: [], count: 0 }, { count: 0 }];
+  const openCount = openRes.count ?? 0;
+  const openRows = (openRes.data ?? []) as { id: string; customer_name: string | null; rating: number | null; content: string; created_at: string; contact_requested: boolean }[];
+  const resolved30 = resolvedRes.count ?? 0;
 
   const warnings: string[] = [];
   if (!isServiceRoleConfigured) warnings.push("SUPABASE_SERVICE_ROLE_KEY is not set, so public review pages can't accept submissions yet.");
@@ -77,6 +97,33 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <ul className="mt-1 list-disc pl-6">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </div>
       )}
+      {ready && <GettingStarted business={ws.business} campaigns={(campaigns.data ?? []).length} reviews={total} isManager={ws.isManager} />}
+
+      {ready && openCount > 0 && (
+        <section className="mb-6 rounded-xl border border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 px-4 py-3 dark:border-amber-900">
+            <div>
+              <h2 className="flex items-center gap-2 text-sm font-medium"><AlertTriangle className="size-4 text-amber-600" /> {openCount} {openCount === 1 ? "customer needs" : "customers need"} attention</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">Low ratings or negative feedback not yet resolved{resolved30 ? ` · ${resolved30} resolved in the last 30 days` : ""}.</p>
+            </div>
+            <Link href="/reviews?attention=open" className={buttonVariants({ size: "sm", variant: "outline" })}>See all</Link>
+          </div>
+          <ul className="divide-y divide-amber-200 dark:divide-amber-900">
+            {openRows.map((r) => (
+              <li key={r.id}>
+                <Link href={`/reviews/${r.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm hover:bg-amber-100/50 dark:hover:bg-amber-950/50">
+                  <span className="font-medium">{r.customer_name || "Anonymous"}</span>
+                  <Stars rating={r.rating} />
+                  {r.contact_requested && <span className="text-xs text-emerald-700 dark:text-emerald-400">Wants a call back</span>}
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{truncate(r.content.replace(/\n+/g, " · "), 120) || "Rating only"}</span>
+                  <span className="text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {usage.reached && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
           <span>You&apos;ve used all {usage.limit} reviews for this month. New customers can&apos;t submit until {formatDate(usage.resetsAt)} unless you upgrade.</span>

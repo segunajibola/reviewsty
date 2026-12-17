@@ -419,6 +419,168 @@ async function main() {
   r = await attempt("service", `select public.public_review_share($1) as s`, [shareToken]);
   ok("revoked share is no longer public", !r.error && r.rows[0]?.s === null);
 
+  console.log("\nGrowth features (migration 8)");
+  // Google review link: shown to everyone, never gated on rating.
+  r = await attempt(alice, `update public.businesses set google_review_url = 'http://evil.example' where id = $1`, [bizA]);
+  ok("Google link must be https", !!r.error);
+  r = await attempt(carol, `update public.businesses set google_review_url = 'https://g.page/r/abc/review' where id = $1`, [bizA]);
+  ok("plain member cannot set the Google link", !!r.error || r.affected === 0);
+  r = await attempt(alice, `update public.businesses set google_review_url = 'https://g.page/r/abc/review' where id = $1`, [bizA]);
+  ok("owner can set the Google link", !r.error && r.affected === 1, r.error ?? "");
+  r = await attempt("service", `select public.public_campaign($1) as c`, [slugA]);
+  const pc = r.rows[0]?.c as Record<string, unknown>;
+  ok("public campaign exposes the Google link (no rating condition)", pc?.google_review_url === "https://g.page/r/abc/review" && "voice_enabled" in pc, JSON.stringify(pc));
+  r = await attempt(alice, `select public.public_campaign($1)`, [slugA]);
+  ok("users still cannot call public_campaign directly", !!r.error);
+  ok("voice reviews on for a Business plan", pc?.voice_enabled === true, JSON.stringify(pc?.voice_enabled));
+  await setPlan(bizA, "free", null);
+  r = await attempt("service", `select public.public_campaign($1) as c`, [slugA]);
+  const pcFree = r.rows[0]?.c as Record<string, unknown>;
+  ok("voice reviews off on the free plan", pcFree?.voice_enabled === false, JSON.stringify(pcFree?.voice_enabled));
+  ok("Google link still shown on the free plan", pcFree?.google_review_url === "https://g.page/r/abc/review");
+  await setPlan(bizA, "business");
+
+  // Needs-attention flag
+  r = await submit(slugA, { rating: 1, answers: [{ question_id: q1, answer: "Cold food and Tunde was rude to us" }] });
+  const badRev = (r.rows[0]?.r as { review_id: string })?.review_id;
+  let att = await su(`select attention_status, attention_reason from public.reviews where id = $1`, [badRev]);
+  ok("1-star review is flagged for attention", att[0]?.attention_status === "open" && att[0]?.attention_reason === "low_rating", JSON.stringify(att[0]));
+  r = await submit(slugA, { rating: 5, answers: [{ question_id: q1, answer: "Lovely evening" }] });
+  const goodRev = (r.rows[0]?.r as { review_id: string })?.review_id;
+  att = await su(`select attention_status from public.reviews where id = $1`, [goodRev]);
+  ok("5-star review is not flagged", att[0]?.attention_status === null);
+  await as("service", `update public.reviews set sentiment = 'negative' where id = $1`, [goodRev]);
+  att = await su(`select attention_status, attention_reason from public.reviews where id = $1`, [goodRev]);
+  ok("negative analysis flags a review", att[0]?.attention_status === "open" && att[0]?.attention_reason === "negative_feedback");
+  r = await attempt(bob, `update public.reviews set attention_status = 'resolved' where id = $1`, [badRev]);
+  ok("another business cannot resolve the complaint", !!r.error || r.affected === 0);
+  r = await attempt(carol, `update public.reviews set attention_status = 'resolved', resolution_note = 'Called and refunded' where id = $1 returning resolved_at, resolved_by`, [badRev]);
+  ok("team member can resolve with a note (who/when recorded)", !r.error && !!r.rows[0]?.resolved_at && r.rows[0]?.resolved_by === carol, r.error ?? "");
+  await as("service", `update public.reviews set sentiment = 'negative' where id = $1`, [badRev]);
+  att = await su(`select attention_status from public.reviews where id = $1`, [badRev]);
+  ok("re-analysis never re-opens a resolved complaint", att[0]?.attention_status === "resolved");
+  r = await attempt(alice, `update public.reviews set language = 'yo' where id = $1`, [badRev]);
+  ok("language is server-only", !!r.error);
+
+  // Contact details the customer chose to share
+  await as("service", `insert into public.review_contacts (review_id, business_id, phone, consent_text) values ($1, $2, '+2348012345678', 'You may contact me')`, [badRev, bizA]);
+  r = await attempt(alice, `select phone from public.review_contacts where review_id = $1`, [badRev]);
+  ok("owner can see consented contact", r.rows[0]?.phone === "+2348012345678");
+  r = await attempt(carol, `select phone from public.review_contacts where review_id = $1`, [badRev]);
+  ok("plain member cannot see contact details", r.rows.length === 0);
+  r = await attempt(bob, `select phone from public.review_contacts where review_id = $1`, [badRev]);
+  ok("other business cannot see contact details", r.rows.length === 0);
+  r = await attempt(alice, `insert into public.review_contacts (review_id, business_id, phone, consent_text) values ($1, $2, '+2348000000000', 'x')`, [goodRev, bizA]);
+  ok("business cannot invent contact consent", !!r.error);
+  r = await attempt(null, `select * from public.review_contacts`);
+  ok("anon cannot read contacts", !!r.error || r.rows.length === 0);
+
+  // Push subscriptions
+  await as("service", `insert into public.push_subscriptions (user_id, business_id, endpoint, p256dh, auth) values ($1, $2, 'https://push.example/alice', 'k', 'a')`, [alice, bizA]);
+  r = await attempt(alice, `select endpoint, p256dh from public.push_subscriptions`);
+  ok("user sees own push subscription", r.rows.length === 1);
+  r = await attempt(carol, `select * from public.push_subscriptions`);
+  ok("others cannot see a user's push subscription", r.rows.length === 0);
+  r = await attempt(carol, `delete from public.push_subscriptions where user_id = $1`, [alice]);
+  ok("others cannot delete it", r.affected === 0);
+  r = await attempt(alice, `insert into public.push_subscriptions (user_id, business_id, endpoint, p256dh, auth) values ($1, $2, 'https://push.example/x', 'k', 'a')`, [alice, bizB]);
+  ok("users cannot insert subscriptions directly", !!r.error);
+  r = await attempt(alice, `update public.push_subscriptions set notify_negative = false where user_id = $1`, [alice]);
+  ok("user can change own preference", !r.error && r.affected === 1, r.error ?? "");
+
+  // Staff mentions (Business plan)
+  r = await attempt(alice, `insert into public.staff_members (business_id, name) values ($1, 'Tunde') returning id`, [bizA]);
+  const tunde = r.rows[0]?.id as string;
+  ok("owner on Business can add a staff name", !r.error && !!tunde, r.error ?? "");
+  r = await attempt(bob, `insert into public.staff_members (business_id, name) values ($1, 'Ngozi')`, [bizB]);
+  ok("staff mentions need the Business plan", !!r.error);
+  r = await attempt("service", `insert into public.review_staff_mentions (business_id, review_id, staff_member_id, name_mentioned, sentiment, source) values ($1, $2, $3, 'Kemi', 'negative', 'ai')`, [bizA, badRev, tunde]);
+  ok("a name the customer never wrote is rejected", !!r.error && /does not appear/.test(r.error), r.error ?? "");
+  r = await attempt("service", `insert into public.review_staff_mentions (business_id, review_id, staff_member_id, name_mentioned, sentiment, quote, source) values ($1, $2, $3, 'Tunde', 'negative', 'Invented words', 'ai') returning quote`, [bizA, badRev, tunde]);
+  ok("real mention stored; invented quote dropped", !r.error && r.rows[0]?.quote === null, r.error ?? "");
+  r = await attempt(alice, `insert into public.review_staff_mentions (business_id, review_id, name_mentioned, sentiment, source) values ($1, $2, 'Tunde', 'positive', 'match')`, [bizA, goodRev]);
+  ok("businesses cannot write mentions directly", !!r.error);
+  r = await attempt(bob, `select * from public.review_staff_mentions`);
+  ok("other tenants cannot see mentions", r.rows.length === 0);
+
+  // Website widget: consented, active shares only
+  const wt = (await su(`select widget_token from public.businesses where id = $1`, [bizA]))[0].widget_token as string;
+  r = await attempt("service", `select public.public_widget($1) as w`, [wt]);
+  ok("widget is off until enabled", r.rows[0]?.w === null);
+  await attempt(alice, `update public.businesses set widget_enabled = true where id = $1`, [bizA]);
+  r = await attempt("service", `select public.public_widget($1) as w`, [wt]);
+  const w = r.rows[0]?.w as { reviews: unknown[]; business_name: string };
+  ok("widget shows no revoked shares", !!w && w.reviews.length === 0, JSON.stringify(w));
+  await attempt(alice, `update public.review_shares set revoked_at = null where token = $1`, [shareToken]);
+  r = await attempt("service", `select public.public_widget($1) as w`, [wt]);
+  ok("widget shows an active, consented share", (r.rows[0]?.w as typeof w).reviews.length === 1);
+  r = await attempt(null, `select public.public_widget($1)`, [wt]);
+  ok("anon cannot call public_widget directly", !!r.error);
+
+  // Onboarding
+  r = await attempt(bob, `select public.mark_onboarding_step($1, 'link_copied')`, [bizA]);
+  ok("cannot mark another business's checklist", !!r.error);
+  r = await attempt(alice, `select public.mark_onboarding_step($1, 'link_copied')`, [bizA]);
+  const onb = await su(`select onboarding from public.businesses where id = $1`, [bizA]);
+  ok("owner records a real onboarding step", !r.error && !!(onb[0]?.onboarding as Record<string, string>)?.link_copied, r.error ?? "");
+
+  // Annual pricing
+  const plans = await su(`select code, price_kobo, annual_price_kobo from public.subscription_plans where price_kobo > 0`);
+  ok("annual price is 10x monthly for paid plans", plans.length > 0 && plans.every((p) => Number(p.annual_price_kobo) === Number(p.price_kobo) * 10));
+
+  // Referrals
+  const dan = await createUser("dan@test.local", "Dan");
+  const bizD = await createBusiness(dan, "Dan Salon");
+  const codeA = (await su(`select referral_code from public.businesses where id = $1`, [bizA]))[0].referral_code as string;
+  r = await attempt(alice, `select public.record_referral($1, $2)`, [codeA, bizD]);
+  ok("users cannot record referrals directly", !!r.error);
+  r = await attempt("service", `select public.record_referral($1, $2) as s`, [codeA, bizA]);
+  ok("a business cannot refer itself", r.rows[0]?.s === "rejected");
+  r = await attempt("service", `select public.record_referral('NOSUCHCODE', $1) as s`, [bizD]);
+  ok("unknown referral code is ignored", r.rows[0]?.s === "invalid", r.error ?? JSON.stringify(r.rows[0]));
+  // A team member of the referrer who opens their own business cannot earn the referrer a reward.
+  const erin = await createUser("erin@test.local", "Erin");
+  const bizE = await createBusiness(erin, "Erin Prints");
+  await su(`insert into public.business_members (business_id, user_id, role) values ($1, $2, 'member')`, [bizA, erin]);
+  r = await attempt("service", `select public.record_referral($1, $2) as s`, [codeA, bizE]);
+  const selfRef = await su(`select status, reject_reason from public.referrals where referred_business_id = $1`, [bizE]);
+  ok("referral by the referrer's own team member is recorded as rejected", r.rows[0]?.s === "rejected" && selfRef[0]?.reject_reason === "self_referral", r.error ?? JSON.stringify(selfRef[0]));
+  await su(`delete from public.business_members where business_id = $1 and user_id = $2`, [bizA, erin]);
+  r = await attempt("service", `select public.record_referral($1, $2) as s`, [codeA.toLowerCase(), bizD]);
+  ok("referral recorded as pending", r.rows[0]?.s === "pending", r.error ?? JSON.stringify(r.rows[0]));
+  r = await attempt("service", `select public.record_referral($1, $2) as s`, [codeA, bizD]);
+  ok("a business can only be referred once", r.rows[0]?.s === "exists");
+  const refId = (await su(`select id from public.referrals where referred_business_id = $1`, [bizD]))[0].id as string;
+  r = await attempt("service", `select public.apply_referral_reward($1)`, [refId]);
+  ok("pending referral cannot be rewarded", !!r.error);
+  await su(`insert into public.payment_transactions (business_id, provider, reference, amount_kobo, status) values ($1, 'demo', 'demo-ref-1', 500000, 'success')`, [bizD]);
+  r = await attempt("service", `select public.qualify_referral($1, 'demo-ref-1') as q`, [bizD]);
+  ok("demo payment does not qualify a referral", r.rows[0]?.q === false);
+  await su(`insert into public.payment_transactions (business_id, provider, reference, amount_kobo, status) values ($1, 'paystack', 'ps-ref-1', 500000, 'success')`, [bizD]);
+  r = await attempt("service", `select public.qualify_referral($1, 'ps-ref-1') as q`, [bizD]);
+  ok("verified real payment qualifies the referral", r.rows[0]?.q === true);
+  await setPlan(bizA, "pro", "now() + interval '10 days'");
+  r = await attempt("service", `select public.apply_referral_reward($1) as x`, [refId]);
+  const endA = await su(`select current_period_end > now() + interval '35 days' as extended from public.subscriptions where business_id = $1`, [bizA]);
+  ok("reward extends the referrer's paid period by a month", !r.error && endA[0]?.extended === true, r.error ?? "");
+  r = await attempt("service", `select public.apply_referral_reward($1)`, [refId]);
+  ok("a referral is rewarded only once", !!r.error);
+  r = await attempt(alice, `select status from public.referrals where referrer_business_id = $1`, [bizA]);
+  ok("referrer sees their referral history", r.rows.some((x) => x.status === "rewarded"));
+  r = await attempt(dan, `select * from public.referrals`);
+  ok("referred business cannot see the referrer's history", r.rows.length === 0);
+
+  // Platform admin functions
+  r = await attempt(alice, `select public.platform_metrics()`);
+  ok("users cannot call platform_metrics", !!r.error);
+  r = await attempt(null, `select * from public.platform_businesses()`);
+  ok("anon cannot call platform_businesses", !!r.error);
+  r = await attempt("service", `select public.platform_metrics() as m`);
+  const m = r.rows[0]?.m as Record<string, number>;
+  ok("revenue counts only real verified payments", !r.error && Number(m.revenue_kobo) === 500000 && Number(m.demo_payments) >= 1, r.error ?? JSON.stringify(m));
+  r = await attempt("service", `select name, owner_email from public.platform_businesses('salon')`);
+  ok("admin business search works", r.rows.length === 1 && r.rows[0].owner_email === "dan@test.local", r.error ?? "");
+
   console.log(`\n${passed} passed, ${failed} failed`);
   if (failed) {
     console.log("\nFailures:\n - " + failures.join("\n - "));

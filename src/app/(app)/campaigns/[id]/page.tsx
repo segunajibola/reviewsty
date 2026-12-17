@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessageSquareText, Pause, Pencil, Play, Trash2 } from "lucide-react";
-import { requireWorkspace } from "@/lib/auth";
+import { growthReady, requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/request";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader, Section, Stat } from "@/components/app/bits";
 import { SharePanel } from "@/components/app/share-panel";
 import { ActionButton } from "@/components/app/action-button";
-import { ReviewList, REVIEW_LIST_SELECT, type ReviewListItem } from "@/components/app/review-list";
+import { ReviewList, reviewListSelect, type ReviewListItem } from "@/components/app/review-list";
 import { deleteCampaign, setCampaignStatus } from "@/app/actions/campaigns";
 import { formatDate, pct } from "@/lib/format";
 import { CAMPAIGN_PURPOSES } from "@/lib/constants";
@@ -30,7 +30,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps<"
   const [{ count: submissions }, { count: visits }, { data: reviews }, { count: questionCount }] = await Promise.all([
     supabase.from("reviews").select("id", { count: "exact", head: true }).eq("campaign_id", id),
     supabase.from("campaign_visits").select("id", { count: "exact", head: true }).eq("campaign_id", id),
-    supabase.from("reviews").select(REVIEW_LIST_SELECT).eq("campaign_id", id).order("created_at", { ascending: false }).limit(10),
+    supabase.from("reviews").select(reviewListSelect(growthReady(ws))).eq("campaign_id", id).order("created_at", { ascending: false }).limit(10),
     supabase.from("campaign_questions").select("id", { count: "exact", head: true }).eq("campaign_id", id),
   ]);
   const url = `${await siteOrigin()}/r/${campaign.slug}`;

@@ -94,3 +94,12 @@ export async function requireManager(): Promise<Workspace> {
   if (!ws.isManager) redirect("/dashboard?denied=role");
   return ws;
 }
+
+/**
+ * True once migration 20261218000001_growth_features has been applied
+ * (businesses are loaded with select *, so new columns appear automatically).
+ * Pages for the new features show a clear notice instead of failing before then.
+ */
+export function growthReady(ws: Workspace) {
+  return typeof ws.business.widget_token === "string";
+}

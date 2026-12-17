@@ -17,6 +17,8 @@ export const serverEnv = {
   /** Optional: low | medium | high. Only send for reasoning models that accept it. */
   openaiReasoningEffort: process.env.OPENAI_REASONING_EFFORT || "",
   openaiTimeoutMs: Number(process.env.OPENAI_TIMEOUT_MS || 45000),
+  /** Speech-to-text model for voice-note reviews. */
+  openaiTranscribeModel: process.env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-mini-transcribe",
   paystackSecretKey: process.env.PAYSTACK_SECRET_KEY ?? "",
   /** Lets you exercise the full billing flow without a payment provider. Never on in production unless forced. */
   billingDemoMode:
@@ -26,8 +28,18 @@ export const serverEnv = {
   appSecret:
     process.env.APP_SECRET ||
     (serviceKey ? createHash("sha256").update("insightloop:" + serviceKey).digest("hex") : ""),
+  /** Web Push (browser alerts). Generate with: npx web-push generate-vapid-keys */
+  vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
+  vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
+  vapidSubject: process.env.VAPID_SUBJECT ?? "",
+  /** Comma-separated emails allowed into /admin. Empty = nobody. */
+  platformAdminEmails: (process.env.PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
 };
 
 export const isServiceRoleConfigured = Boolean(serviceKey);
 export const isOpenAIConfigured = Boolean(serverEnv.openaiApiKey);
 export const isPaystackConfigured = Boolean(serverEnv.paystackSecretKey);
+export const isPushConfigured = Boolean(serverEnv.vapidPublicKey && serverEnv.vapidPrivateKey && /^(mailto:|https:)/.test(serverEnv.vapidSubject));

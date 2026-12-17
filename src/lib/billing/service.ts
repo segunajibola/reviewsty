@@ -14,7 +14,7 @@ import { serverEnv, isPaystackConfigured } from "@/lib/server-env";
 import { paystackProvider } from "./providers/paystack";
 import { demoProvider } from "./providers/demo";
 import type { PaymentProvider } from "./providers/types";
-import { periodForPayment } from "./periods";
+import { annualPriceKobo, intervalMonths, periodForPayment, type BillingInterval } from "./periods";
 import type { PaymentTransaction, Subscription, SubscriptionPlan } from "@/types/db";
 
 export function getProvider(id?: string): PaymentProvider | null {
@@ -42,13 +42,19 @@ async function getSubscription(businessId: string) {
 }
 
 // ----------------------------------------------------------------- checkout
-export async function startCheckout(opts: { businessId: string; userId: string; email: string; planCode: string; origin: string }) {
+export async function startCheckout(opts: { businessId: string; userId: string; email: string; planCode: string; origin: string; interval?: BillingInterval }) {
   const provider = getProvider();
   if (!provider) return { error: "Payments are not configured yet. Add PAYSTACK_SECRET_KEY (or enable BILLING_DEMO_MODE for testing)." } as const;
   const admin = createAdminClient();
   const { data: plan } = await admin.from("subscription_plans").select("*").eq("code", opts.planCode).eq("is_active", true).maybeSingle();
   const p = plan as SubscriptionPlan | null;
   if (!p || p.price_kobo <= 0) return { error: "Choose a paid plan." } as const;
+  const yearly = opts.interval === "yearly";
+  // Yearly needs the annual price column (migration 8); never charge a guessed price without it.
+  if (yearly && !p.annual_price_kobo) return { error: "Yearly billing isn't available yet." } as const;
+  const amount = yearly ? annualPriceKobo(p) : p.price_kobo;
+  // Without an annual Paystack plan, a yearly payment is a one-off charge for 12 months.
+  const providerPlanCode = provider.id !== "paystack" ? null : yearly ? (p.paystack_annual_plan_code ?? null) : p.paystack_plan_code;
 
   const sub = await getSubscription(opts.businessId);
   const reference = `il_${Date.now().toString(36)}_${randomBytes(6).toString("hex")}`;
@@ -58,11 +64,12 @@ export async function startCheckout(opts: { businessId: string; userId: string; 
     plan_id: p.id,
     provider: provider.id,
     reference,
-    amount_kobo: p.price_kobo,
+    amount_kobo: amount,
     currency: p.currency,
     status: "pending",
     purpose: isRenewal ? "renewal" : "subscription",
     initiated_by: opts.userId,
+    ...(yearly ? { billing_interval: "yearly" } : {}),
   } as never);
   if (error) return { error: "Could not start checkout. Please try again." } as const;
 
@@ -70,11 +77,11 @@ export async function startCheckout(opts: { businessId: string; userId: string; 
     const { authorizationUrl } = await provider.initialize({
       reference,
       email: opts.email,
-      amountKobo: p.price_kobo,
+      amountKobo: amount,
       currency: p.currency,
       callbackUrl: `${opts.origin}/billing/callback?reference=${encodeURIComponent(reference)}`,
-      providerPlanCode: provider.id === "paystack" ? p.paystack_plan_code : null,
-      metadata: { business_id: opts.businessId, plan_code: p.code, reference },
+      providerPlanCode,
+      metadata: { business_id: opts.businessId, plan_code: p.code, reference, interval: yearly ? "yearly" : "monthly" },
     });
     return { url: authorizationUrl, reference } as const;
   } catch (e) {
@@ -151,6 +158,7 @@ export async function activateFromVerifiedPayment(reference: string, opts: { cus
     currentPlanId: sub?.plan_id ?? null,
     currentPeriodEnd: sub?.current_period_end ? new Date(sub.current_period_end) : null,
     paidPlanId: plan.id,
+    months: intervalMonths(tx.billing_interval),
   });
   const update = {
     plan_id: plan.id,
@@ -161,9 +169,18 @@ export async function activateFromVerifiedPayment(reference: string, opts: { cus
     cancel_at_period_end: false,
     scheduled_plan_id: null,
     ...(opts.customerCode || verified.customerCode ? { provider_customer_code: opts.customerCode ?? verified.customerCode } : {}),
+    // Only present once migration 8 is applied (column default is monthly).
+    ...(tx.billing_interval ? { billing_interval: tx.billing_interval } : {}),
   };
   if (sub) await admin.from("subscriptions").update(update as never).eq("id", sub.id);
   else await admin.from("subscriptions").insert({ business_id: tx.business_id, ...update } as never);
+
+  // Referral programme: a referral only qualifies after a real (non-demo), verified payment.
+  // The reward itself is applied by a platform admin after review (see /admin/referrals).
+  if (tx.provider !== "demo") {
+    const { error: refErr } = await admin.rpc("qualify_referral" as never, { p_referred: tx.business_id, p_reference: reference } as never);
+    if (refErr && !/does not exist|schema cache/i.test(refErr.message)) console.error("[billing] referral check failed", refErr.message);
+  }
   return { status: "activated", planName: plan.name, periodEnd: end.toISOString() };
 }
 
@@ -275,21 +292,33 @@ export async function handlePaystackEvent(evt: PaystackEvent) {
       if (!existing) {
         // A provider-initiated renewal charge: find the business by customer code.
         if (!customerCode || !planCode) return { handled: false, reason: "unknown reference" };
-        const [{ data: subRow }, { data: planRow }] = await Promise.all([
+        const [{ data: subRow }, { data: monthlyPlan }] = await Promise.all([
           admin.from("subscriptions").select("business_id").eq("provider_customer_code", customerCode).maybeSingle(),
           admin.from("subscription_plans").select("id, price_kobo, currency").eq("paystack_plan_code", planCode).maybeSingle(),
         ]);
+        let planRow = monthlyPlan as { id: string; price_kobo: number; annual_price_kobo?: number | null; currency: string } | null;
+        let yearly = false;
+        if (!planRow) {
+          // Yearly recurring plan (migration 8 column; an error just means not found).
+          const { data: annual } = await admin
+            .from("subscription_plans")
+            .select("id, price_kobo, annual_price_kobo, currency")
+            .eq("paystack_annual_plan_code", planCode)
+            .maybeSingle();
+          planRow = annual as typeof planRow;
+          yearly = !!planRow;
+        }
         if (!subRow || !planRow) return { handled: false, reason: "no matching subscription" };
-        const pr = planRow as { id: string; price_kobo: number; currency: string };
         await admin.from("payment_transactions").insert({
           business_id: (subRow as { business_id: string }).business_id,
-          plan_id: pr.id,
+          plan_id: planRow.id,
           provider: "paystack",
           reference,
-          amount_kobo: pr.price_kobo,
-          currency: pr.currency,
+          amount_kobo: yearly ? annualPriceKobo(planRow) : planRow.price_kobo,
+          currency: planRow.currency,
           status: "pending",
           purpose: "renewal",
+          ...(yearly ? { billing_interval: "yearly" } : {}),
         } as never);
       }
       const result = await activateFromVerifiedPayment(reference, { customerCode });

@@ -26,6 +26,13 @@ export interface Business {
   logo_path: string | null;
   onboarded_at: string | null;
   created_at: string;
+  // migration 8 (may be undefined until it is applied)
+  google_review_url?: string | null;
+  checklist_dismissed_at?: string | null;
+  onboarding?: Record<string, string>;
+  widget_enabled?: boolean;
+  widget_token?: string;
+  referral_code?: string;
 }
 
 export interface BusinessLocation {
@@ -44,6 +51,8 @@ export interface SubscriptionPlan {
   price_kobo: number;
   currency: string;
   billing_interval: "monthly";
+  annual_price_kobo?: number | null;
+  paystack_annual_plan_code?: string | null;
   review_limit: number;
   campaign_limit: number | null;
   location_limit: number;
@@ -80,6 +89,7 @@ export interface PaymentTransaction {
   currency: string;
   status: "pending" | "success" | "failed" | "abandoned" | "refunded";
   purpose: "subscription" | "renewal";
+  billing_interval?: BillingInterval;
   paid_at: string | null;
   verified_at: string | null;
   created_at: string;
@@ -127,7 +137,18 @@ export interface Review {
   share_consent: boolean;
   share_consent_at: string | null;
   created_at: string;
+  // migration 8
+  language?: LanguageCode;
+  input_method?: "text" | "voice";
+  attention_status?: "open" | "resolved" | null;
+  attention_reason?: string | null;
+  resolution_note?: string | null;
+  resolved_at?: string | null;
+  contact_requested?: boolean;
 }
+
+export type LanguageCode = "en" | "pcm" | "yo" | "ig" | "ha";
+export type BillingInterval = "monthly" | "yearly";
 
 export interface ReviewShare {
   id: string;
@@ -351,6 +372,7 @@ export interface Entitlements {
     scheduled_plan_id: string | null;
     provider: Subscription["provider"];
     recurring: boolean;
+    billing_interval?: BillingInterval;
   } | null;
 }
 
@@ -367,6 +389,8 @@ export interface PublicCampaignRow {
   thank_you_message: string | null;
   ask_rating: boolean;
   conversation_enabled: boolean;
+  google_review_url?: string | null;
+  voice_enabled?: boolean;
   accepting: boolean;
   limit_reached: boolean;
   questions: { id: string; prompt: string; kind: CampaignQuestion["kind"]; required: boolean }[];

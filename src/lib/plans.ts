@@ -24,6 +24,8 @@ export const FEATURES = {
   team: "Team members",
   locations: "Multiple business locations",
   priority_support: "Priority support",
+  voice_reviews: "Voice-note reviews",
+  staff_mentions: "Staff mention insights",
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;
@@ -50,6 +52,8 @@ export const FEATURE_MIN_PLAN: Record<FeatureKey, "free" | "pro" | "business"> =
   team: "business",
   locations: "business",
   priority_support: "business",
+  voice_reviews: "pro",
+  staff_mentions: "business",
 };
 
 export function hasFeature(features: readonly string[] | undefined, key: FeatureKey) {

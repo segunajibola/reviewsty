@@ -4,7 +4,7 @@ import { SentimentBadge, Stars } from "@/components/app/bits";
 import { timeAgo, truncate } from "@/lib/format";
 import type { Review } from "@/types/db";
 
-export type ReviewListItem = Pick<Review, "id" | "customer_name" | "rating" | "content" | "sentiment" | "created_at" | "mode"> & {
+export type ReviewListItem = Pick<Review, "id" | "customer_name" | "rating" | "content" | "sentiment" | "created_at" | "mode" | "attention_status" | "language" | "input_method"> & {
   campaign?: { name: string } | null;
   analysis?: { summary: string; topics: { name: string; sentiment: string }[] } | null;
 };
@@ -19,6 +19,9 @@ export function ReviewList({ reviews, showCampaign = true }: { reviews: ReviewLi
               <span className="font-medium">{r.customer_name || "Anonymous customer"}</span>
               <Stars rating={r.rating} />
               <SentimentBadge sentiment={r.sentiment} />
+              {r.attention_status === "open" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">Needs attention</span>}
+              {r.attention_status === "resolved" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Resolved</span>}
+              {r.input_method === "voice" && <span className="text-xs text-muted-foreground">Voice note</span>}
               {r.mode === "conversation" && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><MessageSquareText className="size-3" /> Conversation</span>}
               <span className="ml-auto text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
             </div>
@@ -44,3 +47,6 @@ export function ReviewList({ reviews, showCampaign = true }: { reviews: ReviewLi
 }
 
 export const REVIEW_LIST_SELECT = "id, customer_name, rating, content, sentiment, created_at, mode, campaign:campaigns(name), analysis:review_ai_analyses(summary, topics)";
+/** With the follow-up/language columns from migration 8. */
+export const REVIEW_LIST_SELECT_V8 = REVIEW_LIST_SELECT.replace("mode,", "mode, attention_status, language, input_method,");
+export const reviewListSelect = (ready: boolean) => (ready ? REVIEW_LIST_SELECT_V8 : REVIEW_LIST_SELECT);

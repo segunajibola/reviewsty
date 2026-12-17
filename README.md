@@ -63,6 +63,43 @@ Paystack setup:
 
 Plan prices, limits and features live in the `subscription_plans` table and can be changed there. `price_kobo` is in kobo, so ₦5,000 is `500000`.
 
+**Yearly billing** (needs migration 8). Yearly costs 10 × monthly (`annual_price_kobo`, two months free) and buys 12 months. A yearly renewal of the same plan extends the running period. For automatic yearly renewals, create an *annually* Plan in Paystack for each paid plan and store its code:
+```sql
+update subscription_plans set paystack_annual_plan_code = 'PLN_aaa' where code = 'pro';
+update subscription_plans set paystack_annual_plan_code = 'PLN_bbb' where code = 'business';
+```
+Without annual codes, a yearly payment is a one-off charge for 12 months. The amount always comes from the database, never from the browser, and the period is set only after Paystack verifies the payment. Yearly checkout has not yet been tested against real Paystack keys.
+
+### 4. Browser alerts (optional)
+
+Owners can get a browser notification when a review needs attention (rating of 2 or below, or negative sentiment). Generate keys once with `npx web-push generate-vapid-keys`, then set:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | public key (safe in the browser) |
+| `VAPID_PRIVATE_KEY` | private key (server only) |
+| `VAPID_SUBJECT` | `mailto:` address or site URL |
+
+Without them, the alerts settings page says alerts aren't set up. The dashboard's "Needs attention" panel works either way. Notifications never contain the customer's words. Each review alerts at most once, only current team members are notified, and dead subscriptions (404/410, or 5 failures) are removed.
+
+### 5. Voice reviews (optional, Pro and Business)
+
+Set `OPENAI_API_KEY`. `OPENAI_TRANSCRIBE_MODEL` defaults to `gpt-4o-mini-transcribe`. Customers record up to 60 seconds. The server transcribes it, and the customer checks and edits the text before submitting.
+
+- **Retention:** audio is never stored. It is held in memory for one request and discarded, and only the text the customer submits is saved.
+- **Cost controls:** 1 MB cap, 6 transcriptions per visitor every 10 minutes, duplicate audio is not re-sent for 15 minutes, a daily platform budget (`transcription` feature in `src/lib/ai/client.ts`), and every call is logged in `ai_usage_logs`.
+- Without a key, the record button is hidden. Voice transcription has **not** been tested with a real OpenAI key yet.
+
+### 6. Platform admin
+
+`PLATFORM_ADMIN_EMAILS` is a comma-separated allowlist. Only signed-in users with a confirmed email on the list can open `/admin`. Everyone else gets a 404. Being a business owner never grants admin. Admin data is read with the service role through service-only SQL functions, after the server-side check.
+
+Revenue on `/admin` counts only verified, non-demo, successful payments. Complimentary plans (period end with no payment) are counted separately as "complimentary", never as revenue.
+
+### Deploying migration 8
+
+`supabase/migrations/20261218000001_growth_features.sql` adds every feature in the next section. It only adds columns, tables, functions and policies. It drops and deletes nothing, and existing rows get defaults. It was applied to the live project on 2026-12-17. For a new project, apply it with the others. Until it is applied, the app keeps working as before: new screens show a "needs a database update" notice, and new submission fields are skipped.
+
 ---
 
 ## Plans and limits
@@ -84,6 +121,27 @@ Plan prices, limits and features live in the `subscription_plans` table and can 
 - After a downgrade, existing campaigns are kept but only the oldest allowed number keep accepting reviews.
 
 ---
+
+## Growth features (migration 8)
+
+| Feature | Where | Notes |
+|---|---|---|
+| Google review button | Settings → Google; public page | Shown to **every** customer after they submit, whatever their rating or sentiment. Never gated. Hidden when no link is set. Only https Google addresses are accepted. |
+| Needs attention | Dashboard, Reviews filter, review page | Opened by the database on a rating of 2 or below or negative sentiment. Never reopened automatically once resolved. |
+| Complaint follow-up | Review page | Optional, consented phone number, readable only by owners and admins (RLS). A WhatsApp link with a pre-filled message that the owner sends themselves; nothing is sent automatically. Resolve with a note; who resolved it and when is recorded. |
+| QR materials | Get More Reviews | A4 poster, table tent (two-sided), sticker sheet (8 per A4) and 80 mm receipt PDF, in 5 languages. Every format was checked by decoding the QR from a rendered page. |
+| Languages | Public page `?lang=en\|pcm\|yo\|ig\|ha` | English, Pidgin, Yorùbá, Igbo and Hausa interface text. **The non-English text is a first draft and needs review by native speakers.** The customer's own words are never translated or changed. For Yorùbá, Igbo and Hausa, the rule-based analyser uses the star rating only and says so. AI analysis is told to keep quotes verbatim and lower its confidence when unsure. |
+| Voice reviews | Public page | See setup step 5. |
+| Message templates | Get More Reviews | WhatsApp, SMS (160 characters or fewer) and email, for after a purchase or service, with restaurant, salon and freelancer versions. Copy-only; every template includes the link and none offers incentives. |
+| Low-data mode | Public page `?lite=1` | Logo and chat are skipped and the form is plain. Drafts are saved on the device, so a dropped connection loses nothing: the customer sees an offline message and taps Submit again. Nothing is sent in the background. |
+| Website widget | Settings → Widget | An iframe at `/embed/<token>` that shows only reviews the customer agreed to share and the owner shared. It can be turned off and needs no keys. Customers are labelled "A customer". |
+| Share-card designs | Review → Share | Three styles (classic, bold, minimal) in wide, square and story sizes. |
+| Staff mentions (Business) | Analytics → Staff | Only names the owner added **and** the customer actually wrote (the database rejects anything else). Quotes are exact sentences. Under 5 mentions, a person is shown as "too few to judge". |
+| Monthly report | Monthly Report | PDF from real data, in Lagos calendar months. Month-to-month comparisons appear only when both months have 5 or more reviews. |
+| Getting-started checklist | Dashboard | Computed from real data; can be dismissed and brought back. |
+| Referrals | Settings → Referrals; `/register?ref=CODE` | A referral qualifies only after the referred business's first verified, non-demo payment. Self-referrals and referrals by team members are rejected, and each business can be referred once. **Rewards are applied by a platform admin** in `/admin/referrals` (one month added, once) rather than automatically. |
+
+PDF text uses the bundled Geist font (OFL, `src/assets/fonts`). pdf-lib can't place combining marks, so **tone marks are dropped in PDFs** (for example Yorùbá "ẹ̀" prints as "e"), and ₦ prints as "NGN". The web pages show the full text.
 
 ## How access is enforced
 
@@ -146,8 +204,9 @@ npm run check       # all of the above
   - the fallback analyser and insights;
   - billing period maths and the Paystack signature check;
   - analytics scores and date ranges;
-  - prompt sanitising, rate limiting and validation schemas.
-- `npm run test:db` applies all migrations to an in-memory Postgres (PGlite) with a small Supabase auth stub. It checks RLS, tenant isolation, monthly limits and their reset, campaign limits and downgrades, submission validation, idempotency, rate limits, feature gates, billing tables being server-only, analytics functions and team invitations.
+  - prompt sanitising, rate limiting and validation schemas;
+  - growth features: staff-name matching, templates, languages, WhatsApp links, the Google link check, QR decoding (jsQR), PDF rendering for every format and language, the monthly report, the checklist and yearly periods.
+- `npm run test:db` applies all migrations to an in-memory Postgres (PGlite) with a small Supabase auth stub. It checks RLS, tenant isolation, monthly limits and their reset, campaign limits and downgrades, submission validation, idempotency, rate limits, feature gates, billing tables being server-only, analytics functions and team invitations. Migration 8 adds tests for attention flags and resolution, contact privacy, push subscriptions, staff mentions, the widget, onboarding steps, referrals (self-referral, demo payments, one reward only) and admin functions.
 
 - `npm run test:live` checks a real Supabase project and a running app (`npm run dev` first; set `BASE_URL` for a deployed site). It covers sign-in, onboarding, the public review page, submission and usage counting, background analysis, access rules and review sharing. It uses a throwaway confirmed user and deletes everything it created.
 
@@ -170,11 +229,16 @@ supabase/migrations/        schema, functions, RLS, storage, seed data
 src/app/(auth)/             login, register, password reset
 src/app/(app)/              signed-in app (dashboard, campaigns, reviews, insights, plans, learn, analytics, billing, settings)
 src/app/r/[slug]/           public review page
+src/app/admin/              platform admin (allowlisted)
+src/app/embed/[token]/      website review widget
 src/app/api/public/         public review endpoints (visit, conversation, submit)
 src/app/api/webhooks/       Paystack webhook
 src/app/actions/            Server Actions
 src/lib/ai/                 prompts, schemas, OpenAI client, post-processing, fallbacks
 src/lib/billing/            provider interface (Paystack, demo), periods, service
+src/lib/pdf/                QR materials and monthly report PDFs
+src/lib/i18n/               public-page languages
+public/sw.js                push-notification service worker
 tests/unit, tests/db        automated tests
 ```
 
@@ -182,7 +246,10 @@ Adding Flutterwave means implementing `PaymentProvider` (`src/lib/billing/provid
 
 ## Known limitations (first release)
 
-- No automated sending (WhatsApp API, SMS or email). Owners share links themselves.
+- No automated sending (WhatsApp API, SMS or email). Owners share links and follow-up messages themselves.
+- Non-English public-page text needs native-speaker review. PDFs drop tone marks.
+- Referral rewards are applied manually by a platform admin.
+- Not yet tested with real credentials: browser push (VAPID), voice transcription (OpenAI) and yearly Paystack checkout.
 - No proration on upgrades.
 - The in-memory rate limiter is per server instance. The database limits per visitor fingerprint hold across instances.
 - Team members join through invite links the owner shares. There is no invitation email.

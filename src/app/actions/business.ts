@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ACTIVE_BUSINESS_COOKIE, requireUser, requireWorkspace } from "@/lib/auth";
 import { checkFeature, checkManager } from "@/lib/entitlements";
 import { friendlyDbError, type ActionState } from "@/lib/action";
@@ -28,6 +29,7 @@ export async function createBusiness(input: unknown): Promise<ActionState> {
     p_contact_phone: b.contact_phone ?? null,
   });
   if (error || !businessId) return { error: friendlyDbError(error, "We couldn't create your workspace. Please try again.") };
+  await recordReferralFromCookie(String(businessId));
 
   // Starter campaign with the default questions so the owner can share a link right away.
   const { data: camp } = await supabase
@@ -42,6 +44,25 @@ export async function createBusiness(input: unknown): Promise<ActionState> {
   }
   (await cookies()).set(ACTIVE_BUSINESS_COOKIE, String(businessId), { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   redirect(camp ? `/campaigns/${camp.id}?welcome=1` : "/dashboard");
+}
+
+/**
+ * Records "who referred this business" from the /register?ref= cookie. Only a
+ * record: the referral qualifies after a real verified payment, and rewards are
+ * applied by a platform admin. Self-referrals are stored as rejected in SQL.
+ */
+async function recordReferralFromCookie(businessId: string) {
+  const jar = await cookies();
+  const code = jar.get("rv_ref")?.value;
+  if (!code) return;
+  jar.delete("rv_ref");
+  if (!/^[A-Z0-9]{6,12}$/.test(code)) return;
+  try {
+    const { error } = await createAdminClient().rpc("record_referral" as never, { p_code: code, p_referred: businessId } as never);
+    if (error) console.error("[referral] not recorded", error.message);
+  } catch (e) {
+    console.error("[referral] not recorded", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function updateBusiness(input: unknown): Promise<ActionState> {

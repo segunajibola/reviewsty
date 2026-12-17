@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Download, MessageSquareText, Quote, Sparkles } from "lucide-react";
-import { requireWorkspace } from "@/lib/auth";
+import { growthReady, requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/app/bits";
-import { ReviewList, REVIEW_LIST_SELECT, type ReviewListItem } from "@/components/app/review-list";
+import { ReviewList, reviewListSelect, type ReviewListItem } from "@/components/app/review-list";
 import { ActionButton } from "@/components/app/action-button";
 import { analyzePendingReviews } from "@/app/actions/reviews";
 import { applyReviewFilters, pickFilters } from "@/lib/review-query";
@@ -19,10 +19,11 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/reviews"
   const ws = await requireWorkspace();
   const sp = await searchParams;
   const filters = pickFilters(sp);
+  if (!growthReady(ws)) filters.attention = undefined;
   const page = Math.max(1, Number(typeof sp.page === "string" ? sp.page : 1) || 1);
   const supabase = await createClient();
 
-  const base = supabase.from("reviews").select(REVIEW_LIST_SELECT, { count: "exact" }).eq("business_id", ws.business.id);
+  const base = supabase.from("reviews").select(reviewListSelect(growthReady(ws)), { count: "exact" }).eq("business_id", ws.business.id);
   const { data, count, error } = await applyReviewFilters(base, filters)
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -58,7 +59,7 @@ export default async function ReviewsPage({ searchParams }: PageProps<"/reviews"
         </div>
       )}
       <Suspense>
-        <ReviewFilters campaigns={(campaigns ?? []) as { id: string; name: string }[]} />
+        <ReviewFilters campaigns={(campaigns ?? []) as { id: string; name: string }[]} followUps={growthReady(ws)} />
       </Suspense>
       {error ? (
         <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">Couldn&apos;t load reviews. Try a simpler search.</p>

@@ -27,9 +27,12 @@ import {
 } from "@/lib/ai/schemas";
 import { cleanAnalysis, polishLooksFaithful } from "@/lib/ai/postprocess";
 import { AIError } from "@/lib/ai/client";
-import type { ConversationMessage } from "@/types/db";
+import type { ConversationMessage, LanguageCode } from "@/types/db";
 
-export async function analyzeReviewWithAI(businessId: string, input: { business: BusinessContext; content: string; rating: number | null; knownTopics: string[] }) {
+export async function analyzeReviewWithAI(
+  businessId: string,
+  input: { business: BusinessContext; content: string; rating: number | null; knownTopics: string[]; language?: LanguageCode },
+) {
   await assertAIBudget(businessId, "analysis");
   const { system, user } = analysisPrompt(input);
   const res = await runStructured({
@@ -46,7 +49,7 @@ export async function analyzeReviewWithAI(businessId: string, input: { business:
 
 export async function nextConversationTurn(
   businessId: string,
-  input: { business: BusinessContext; campaignQuestions: string[]; rating: number | null; messages: ConversationMessage[]; followUpsAsked: number },
+  input: { business: BusinessContext; campaignQuestions: string[]; rating: number | null; messages: ConversationMessage[]; followUpsAsked: number; language?: LanguageCode },
 ) {
   await assertAIBudget(businessId, "conversation");
   const { system, user } = conversationPrompt(input);

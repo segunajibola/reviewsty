@@ -74,7 +74,13 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
       <PageHeader
         title="Analytics"
         description="Every number comes from real submissions. Percentages and averages appear once there's enough data."
-        actions={<Link href="/analytics/scorecard" className={buttonVariants({ variant: "outline", size: "sm" })}><Gauge /> Scorecard</Link>}
+        actions={
+          <>
+            <Link href="/analytics/staff" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff</Link>
+            <Link href="/reports" className={buttonVariants({ variant: "outline", size: "sm" })}>Monthly report</Link>
+            <Link href="/analytics/scorecard" className={buttonVariants({ variant: "outline", size: "sm" })}><Gauge /> Scorecard</Link>
+          </>
+        }
       />
       <Suspense><RangeFilter current={range.key} /></Suspense>
 

@@ -6,7 +6,7 @@ import { countFollowUps, signTranscript, verifyTranscript } from "@/lib/ai/postp
 import { MAX_FOLLOW_UPS, openerFor } from "@/lib/ai/prompts";
 import { nextConversationTurn } from "@/lib/ai/services";
 import { isOpenAIConfigured, serverEnv } from "@/lib/server-env";
-import type { ConversationMessage } from "@/types/db";
+import type { ConversationMessage, LanguageCode } from "@/types/db";
 
 export const maxDuration = 30;
 
@@ -24,14 +24,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/public/r/[s
 
   const parsed = conversationTurnSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: "Invalid message." }, 400);
-  const { messages, rating, sig } = parsed.data as { messages: ConversationMessage[]; rating?: number; sig?: string };
+  const { messages, rating, sig, language = "en" } = parsed.data as { messages: ConversationMessage[]; rating?: number; sig?: string; language?: LanguageCode };
 
   const campaign = await loadPublicCampaign(slug).catch(() => null);
   if (!campaign || !campaign.accepting) return json({ error: "This feedback page isn't accepting responses right now." }, 404);
   if (!campaign.conversation_enabled || !isOpenAIConfigured) return json({ error: "ai_unavailable" }, 503);
   if (messages[messages.length - 1]?.role !== "customer") return json({ error: "Invalid conversation." }, 400);
 
-  const opener = openerFor(campaign.business_name);
+  const opener = openerFor(campaign.business_name, language);
   if (!verifyTranscript(serverEnv.appSecret, slug, messages, opener, sig)) return json({ error: "Invalid conversation." }, 400);
 
   const followUps = countFollowUps(messages);
@@ -48,6 +48,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/public/r/[s
         rating: rating ?? null,
         messages,
         followUpsAsked: followUps,
+        language,
       });
       reply = res.reply.trim() || CLOSING;
       done = res.done || followUps + 1 >= MAX_FOLLOW_UPS;

@@ -18,6 +18,12 @@ import { ReplyComposer } from "./reply-composer";
 import { NoteEditor } from "./note-editor";
 import { SharePanel } from "./share-panel";
 import { siteOrigin } from "@/lib/request";
+import { growthReady } from "@/lib/auth";
+import { languageName } from "@/lib/i18n/public";
+import { followUpMessage, whatsappLink } from "@/lib/whatsapp";
+import { flagForFollowUp, reopenComplaint } from "@/app/actions/growth";
+import { ResolveForm } from "@/components/app/growth-forms";
+import { MessageCircle, Phone } from "lucide-react";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -47,6 +53,12 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
     supabase.from("insight_reviews").select("insight:business_insights(id, title)").eq("review_id", id),
     supabase.from("review_shares").select("token, quote, attribution, revoked_at").eq("review_id", id).maybeSingle(),
   ]);
+  const ready = growthReady(ws);
+  // Owner/admin only (RLS); members get no row back.
+  const { data: contactRow } = ready && review.contact_requested
+    ? await supabase.from("review_contacts").select("phone, created_at").eq("review_id", id).maybeSingle()
+    : { data: null };
+  const contact = contactRow as { phone: string; created_at: string } | null;
   const a = analysis as ReviewAnalysis | null;
   const messages = ((conv?.messages ?? []) as ConversationMessage[]);
   const insights = ((insightLinks ?? []) as unknown as { insight: { id: string; title: string } | null }[]).map((x) => x.insight).filter(Boolean) as { id: string; title: string }[];
@@ -72,6 +84,8 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
             {formatDateTime(review.created_at)}
             {review.campaign && <> · <Link href={`/campaigns/${review.campaign.id}`} className="hover:underline">{review.campaign.name}</Link></>}
             {review.mode === "conversation" && " · Conversation"}
+            {review.input_method === "voice" && " · Voice note (transcribed)"}
+            {review.language && review.language !== "en" && ` · Written in ${languageName(review.language)}`}
             {review.is_archived && " · Archived"}
           </>
         }
@@ -149,6 +163,60 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
         </div>
 
         <div className="grid content-start gap-6">
+          {ready && (review.attention_status || review.contact_requested) && (
+            <Section
+              title={review.attention_status === "resolved" ? "Follow-up: resolved" : review.attention_status === "open" ? "Needs attention" : "Customer asked to be contacted"}
+              description={
+                review.attention_status === "open"
+                  ? review.attention_reason === "low_rating" ? "Low rating. Reaching out quickly often turns this around." : "The feedback reads as negative."
+                  : review.attention_status === "resolved" ? `Resolved ${formatDateTime(review.resolved_at ?? null)}` : undefined
+              }
+              className={review.attention_status === "open" ? "border-amber-300" : undefined}
+            >
+              <div className="grid gap-4 text-sm">
+                {review.contact_requested && (
+                  contact ? (
+                    <div className="grid gap-2">
+                      <p>
+                        The customer agreed to be contacted on <strong className="tabular-nums">{contact.phone}</strong>.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={whatsappLink(contact.phone, followUpMessage({ customerName: review.customer_name, businessName: ws.business.name, negative: review.attention_status === "open" || review.sentiment === "negative" }))}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#25D366] px-3 text-sm font-medium text-white hover:opacity-90"
+                        >
+                          <MessageCircle className="size-4" /> Open WhatsApp
+                        </a>
+                        <a href={`tel:${contact.phone}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-sm hover:bg-muted">
+                          <Phone className="size-4" /> Call
+                        </a>
+                      </div>
+                      <p className="text-xs text-muted-foreground">WhatsApp opens with a suggested message. Edit it and press send yourself. Nothing is sent automatically.</p>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">The customer agreed to be contacted. Only the owner or an admin can see their number.</p>
+                  )
+                )}
+                {review.attention_status === "open" && <ResolveForm reviewId={id} />}
+                {review.attention_status === "resolved" && (
+                  <div className="grid gap-2">
+                    {review.resolution_note && <p className="rounded-lg bg-muted/60 px-3 py-2 whitespace-pre-line">{review.resolution_note}</p>}
+                    <div><ActionButton size="sm" variant="outline" action={reopenComplaint.bind(null, id)}>Reopen</ActionButton></div>
+                  </div>
+                )}
+                {!review.attention_status && (
+                  <div><ActionButton size="sm" variant="outline" action={flagForFollowUp.bind(null, id)}>Track as follow-up</ActionButton></div>
+                )}
+              </div>
+            </Section>
+          )}
+          {ready && !review.attention_status && !review.contact_requested && review.sentiment === "mixed" && (
+            <div className="-mt-2 text-right">
+              <ActionButton size="sm" variant="ghost" action={flagForFollowUp.bind(null, id)}>Track as follow-up</ActionButton>
+            </div>
+          )}
           <Section
             title="Analysis"
             description={a ? <SourceNote provider={a.provider} /> : undefined}

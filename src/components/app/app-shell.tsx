@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  BarChart3, BookOpen, ChevronsUpDown, CreditCard, LayoutDashboard, Lightbulb, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, Settings,
+  BarChart3, BookOpen, ChevronsUpDown, CreditCard, FileText, LayoutDashboard, Lightbulb, ListChecks, LogOut, Megaphone, Menu, MessageSquareText, QrCode, Settings, ShieldCheck,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,12 @@ export const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/campaigns", label: "Review Campaigns", icon: Megaphone },
   { href: "/reviews", label: "Reviews", icon: MessageSquareText },
+  { href: "/promote", label: "Get More Reviews", icon: QrCode },
   { href: "/insights", label: "AI Insights", icon: Lightbulb },
   { href: "/plans", label: "Improvement Plans", icon: ListChecks },
   { href: "/learn", label: "Learn & Improve", icon: BookOpen },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/reports", label: "Monthly Report", icon: FileText },
   { href: "/billing", label: "Billing & Subscription", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -34,6 +36,8 @@ interface ShellProps {
   email: string;
   planName: string;
   usage: { used: number; limit: number };
+  /** Platform administrator (server-side allowlist). Only shows a link; /admin checks again. */
+  isPlatformAdmin?: boolean;
   children: React.ReactNode;
 }
 
@@ -46,11 +50,12 @@ function Logo() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ onNavigate, admin }: { onNavigate?: () => void; admin?: boolean }) {
   const pathname = usePathname();
+  const items = admin ? [...NAV, { href: "/admin", label: "Platform Admin", icon: ShieldCheck }] : NAV;
   return (
     <nav className="grid gap-0.5">
-      {NAV.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
           <Link
@@ -102,7 +107,7 @@ function SidebarBody({ props, onNavigate }: { props: ShellProps; onNavigate?: ()
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <NavLinks onNavigate={onNavigate} />
+      <NavLinks onNavigate={onNavigate} admin={props.isPlatformAdmin} />
 
       <div className="mt-auto grid gap-3">
         <Link href="/billing" onClick={onNavigate} className="rounded-md border bg-background p-2.5 text-xs hover:bg-muted">

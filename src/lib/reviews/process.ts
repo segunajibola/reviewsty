@@ -11,6 +11,7 @@ import { analyzeReviewWithAI } from "@/lib/ai/services";
 import { fallbackAnalysis, FALLBACK_MODEL } from "@/lib/ai/fallback";
 import type { Business, Entitlements, Review } from "@/types/db";
 import type { ReviewAnalysisOutput } from "@/lib/ai/schemas";
+import { extractStaffMentions, type StaffEntry } from "@/lib/staff";
 
 export async function loadEntitlementsAsService(businessId: string) {
   const { data, error } = await createAdminClient().rpc("business_entitlements", { p_business: businessId } as never);
@@ -38,11 +39,12 @@ export async function analyzeReview(reviewId: string, opts: { preferAI?: boolean
   const admin = createAdminClient();
   const { data: review } = await admin
     .from("reviews")
-    .select("id, business_id, content, rating")
+    // "*" so this keeps working whether or not the language column exists yet.
+    .select("*")
     .eq("id", reviewId)
     .maybeSingle();
   if (!review) throw new Error("Review not found");
-  const r = review as Pick<Review, "id" | "business_id" | "content" | "rating">;
+  const r = review as Pick<Review, "id" | "business_id" | "content" | "rating" | "language">;
 
   const [{ data: biz }, ent] = await Promise.all([
     admin.from("businesses").select("name, industry, business_type, description").eq("id", r.business_id).maybeSingle(),
@@ -63,6 +65,7 @@ export async function analyzeReview(reviewId: string, opts: { preferAI?: boolean
         content: r.content,
         rating: r.rating,
         knownTopics: await knownTopics(r.business_id),
+        language: r.language,
       });
       analysis = res.analysis;
       if (!ent.features.includes("ai_summaries")) analysis.summary = "";
@@ -70,10 +73,10 @@ export async function analyzeReview(reviewId: string, opts: { preferAI?: boolean
       model = res.model;
     } catch (e) {
       aiError = e instanceof Error ? e.message : "AI failed";
-      analysis = fallbackAnalysis(r.content, r.rating);
+      analysis = fallbackAnalysis(r.content, r.rating, r.language);
     }
   } else {
-    analysis = fallbackAnalysis(r.content, r.rating);
+    analysis = fallbackAnalysis(r.content, r.rating, r.language);
   }
 
   const { error } = await admin.from("review_ai_analyses").upsert(
@@ -99,7 +102,40 @@ export async function analyzeReview(reviewId: string, opts: { preferAI?: boolean
     throw new Error("Could not save analysis: " + error.message);
   }
   await admin.from("reviews").update({ sentiment: analysis.sentiment, analysis_status: "done" } as never).eq("id", r.id);
+  if (ent.features.includes("staff_mentions")) {
+    try {
+      await saveStaffMentions(r);
+    } catch (e) {
+      console.error("[analysis] staff mentions skipped", e instanceof Error ? e.message : e);
+    }
+  }
   return { provider, aiError };
+}
+
+/** Records mentions of names the owner listed (see src/lib/staff.ts). Re-runnable. */
+async function saveStaffMentions(r: Pick<Review, "id" | "business_id" | "content" | "rating">) {
+  const admin = createAdminClient();
+  const { data: staff, error } = await admin
+    .from("staff_members")
+    .select("id, name, aliases")
+    .eq("business_id", r.business_id)
+    .eq("is_active", true);
+  if (error || !staff?.length) return;
+  const mentions = extractStaffMentions(r.content, staff as StaffEntry[], r.rating);
+  await admin.from("review_staff_mentions").delete().eq("review_id", r.id).eq("source", "match");
+  if (!mentions.length) return;
+  const { error: insErr } = await admin.from("review_staff_mentions").insert(
+    mentions.map((m) => ({
+      business_id: r.business_id,
+      review_id: r.id,
+      staff_member_id: m.staffId,
+      name_mentioned: m.nameMentioned,
+      sentiment: m.sentiment,
+      quote: m.quote,
+      source: "match",
+    })) as never,
+  );
+  if (insErr) throw new Error(insErr.message);
 }
 
 /** Analyse up to `limit` pending (or fallback-only, if reanalyse) reviews for a business. */

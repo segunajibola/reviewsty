@@ -13,12 +13,13 @@ function notReady(): ActionState | null {
   return isServiceRoleConfigured ? null : { error: "Billing isn't configured on this server (SUPABASE_SERVICE_ROLE_KEY missing)." };
 }
 
-export async function checkout(planCode: string): Promise<ActionState> {
+export async function checkout(planCode: string, interval: "monthly" | "yearly" = "monthly"): Promise<ActionState> {
   const ws = await requireWorkspace();
   const denied = checkManager(ws) ?? notReady();
   if (denied) return denied;
   if (!/^[a-z0-9_]{2,32}$/.test(planCode)) return { error: "Unknown plan." };
-  const res = await startCheckout({ businessId: ws.business.id, userId: ws.userId, email: ws.email, planCode, origin: await requestOrigin() });
+  if (interval !== "monthly" && interval !== "yearly") return { error: "Unknown billing period." };
+  const res = await startCheckout({ businessId: ws.business.id, userId: ws.userId, email: ws.email, planCode, origin: await requestOrigin(), interval });
   if ("error" in res) return { error: res.error };
   redirect(res.url);
 }

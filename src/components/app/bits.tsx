@@ -138,3 +138,14 @@ export function ScopeBadge({ insight }: { insight: Pick<BusinessInsight, "scope"
     <Badge variant="outline">{insight.evidence_count === 1 ? "Single observation" : `Early signal · ${insight.evidence_count} reviews`}</Badge>
   );
 }
+
+export function MigrationNotice() {
+  return (
+    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className="font-medium">This feature needs a database update</p>
+      <p className="mt-1">
+        Apply the migration <code className="rounded bg-background/60 px-1">20261218000001_growth_features.sql</code> to your Supabase project, then reload this page.
+      </p>
+    </div>
+  );
+}

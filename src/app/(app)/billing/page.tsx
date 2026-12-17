@@ -4,6 +4,8 @@ import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { usageSummary } from "@/lib/entitlements";
 import { billingMode } from "@/lib/billing/service";
+import { annualPriceKobo } from "@/lib/billing/periods";
+import Link from "next/link";
 import { FEATURES, formatNaira, type FeatureKey } from "@/lib/plans";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +28,9 @@ const TX_STYLE: Record<string, string> = {
   refunded: "bg-muted text-muted-foreground",
 };
 
-export default async function BillingPage() {
+export default async function BillingPage({ searchParams }: PageProps<"/billing">) {
   const ws = await requireWorkspace();
+  const sp = await searchParams;
   const supabase = await createClient();
   const [plansRes, txRes] = await Promise.all([
     supabase.from("subscription_plans").select("*").eq("is_active", true).order("sort_order"),
@@ -45,10 +48,15 @@ export default async function BillingPage() {
   // A paid plan with no end date was granted by the platform owner (complimentary / lifetime).
   const lifetime = Boolean(paid && sub && sub.status === "active" && !sub.current_period_end);
   const canPay = ws.isManager && mode !== "unconfigured";
+  // Yearly = 10 x monthly (two months free). Only offered once annual prices exist (migration 8).
+  const annualAvailable = plans.some((p) => p.price_kobo > 0 && p.annual_price_kobo);
+  const interval: "monthly" | "yearly" = annualAvailable && sp.interval === "yearly" ? "yearly" : "monthly";
+  const priceFor = (p: SubscriptionPlan) => (interval === "yearly" ? annualPriceKobo(p) : p.price_kobo);
+  const per = interval === "yearly" ? "year" : "month";
 
   return (
     <>
-      <PageHeader title="Billing & Subscription" description="Plans are billed monthly in Naira. Payments are verified on our server before any plan changes." />
+      <PageHeader title="Billing & Subscription" description="Plans are billed in Naira, monthly or yearly. Payments are verified on our server before any plan changes." />
 
       {mode === "demo" && (
         <div className="mb-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -71,6 +79,7 @@ export default async function BillingPage() {
               {sub?.provider === "demo" && <Badge variant="outline">Demo</Badge>}
             </p>
             {lifetime && <p className="text-muted-foreground">Complimentary plan with no end date. Nothing to pay.</p>}
+            {paid && sub?.billing_interval === "yearly" && <p className="text-muted-foreground">Billed yearly.</p>}
             {paid && sub?.current_period_end && (
               <p className="text-muted-foreground">
                 {sub.cancel_at_period_end ? "Ends" : sub.recurring ? "Renews" : "Paid through"} {formatDate(sub.current_period_end)}
@@ -101,6 +110,24 @@ export default async function BillingPage() {
         </Section>
       </div>
 
+      {annualAvailable && (
+        <div className="mb-4 flex items-center gap-3">
+          <div className="inline-grid grid-cols-2 rounded-lg bg-muted p-1 text-sm" role="group" aria-label="Billing period">
+            {(["monthly", "yearly"] as const).map((i) => (
+              <Link
+                key={i}
+                href={i === "yearly" ? "/billing?interval=yearly" : "/billing"}
+                scroll={false}
+                aria-current={interval === i ? "true" : undefined}
+                className={cn("rounded-md px-3 py-1.5 text-center", interval === i ? "bg-background font-medium shadow-xs" : "text-muted-foreground")}
+              >
+                {i === "monthly" ? "Monthly" : "Yearly"}
+              </Link>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">Pay yearly and get 2 months free.</p>
+        </div>
+      )}
       <div className="mb-6 grid gap-4 md:grid-cols-3">
         {plans.map((p) => {
           const isCurrent = p.code === ent.plan_code;
@@ -113,7 +140,10 @@ export default async function BillingPage() {
                 {isCurrent && <Badge>Current</Badge>}
                 {isScheduled && <Badge variant="outline">Scheduled</Badge>}
               </div>
-              <p className="mt-2 text-2xl font-semibold">{p.price_kobo ? formatNaira(p.price_kobo) : "₦0"}<span className="text-sm font-normal text-muted-foreground"> / month</span></p>
+              <p className="mt-2 text-2xl font-semibold">{p.price_kobo ? formatNaira(priceFor(p)) : "₦0"}<span className="text-sm font-normal text-muted-foreground"> / {per}</span></p>
+              {interval === "yearly" && p.price_kobo > 0 && (
+                <p className="text-xs text-muted-foreground">Same as {formatNaira(Math.round(priceFor(p) / 12))} a month · you save {formatNaira(p.price_kobo * 12 - priceFor(p))}</p>
+              )}
               {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
               <ul className="mt-4 grid flex-1 content-start gap-1.5 text-sm">
                 <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{p.review_limit.toLocaleString()} reviews / month</li>
@@ -127,12 +157,12 @@ export default async function BillingPage() {
               <div className="mt-5">
                 {isCurrent ? (
                   p.price_kobo > 0 && canPay && !sub?.recurring && !lifetime ? (
-                    <ActionButton className="w-full" variant="outline" action={checkout.bind(null, p.code)}>Renew for another month</ActionButton>
+                    <ActionButton className="w-full" variant="outline" action={checkout.bind(null, p.code, interval)}>{interval === "yearly" ? "Renew for a year" : "Renew for another month"}</ActionButton>
                   ) : (
                     <p className="text-center text-sm text-muted-foreground">Your current plan</p>
                   )
                 ) : isUpgrade ? (
-                  <ActionButton className="w-full" disabled={!canPay} action={checkout.bind(null, p.code)}>Upgrade to {p.name}</ActionButton>
+                  <ActionButton className="w-full" disabled={!canPay} action={checkout.bind(null, p.code, interval)}>Upgrade to {p.name}{interval === "yearly" ? " (yearly)" : ""}</ActionButton>
                 ) : isScheduled ? (
                   <p className="text-center text-sm text-muted-foreground">Starts {formatDate(sub?.current_period_end ?? null)}</p>
                 ) : (
@@ -151,7 +181,7 @@ export default async function BillingPage() {
           );
         })}
       </div>
-      <p className="mb-6 text-xs text-muted-foreground">Upgrades start immediately with a fresh one-month period (no proration). Downgrades and cancellations take effect at the end of the paid period.</p>
+      <p className="mb-6 text-xs text-muted-foreground">Upgrades start immediately with a fresh period of one month (or 12 months when paying yearly). There is no proration. Downgrades and cancellations take effect at the end of the paid period.</p>
 
       <Section title="Payment history">
         {txs.length === 0 ? (

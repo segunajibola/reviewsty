@@ -92,3 +92,6 @@ export const PLAN_STATUS_LABEL = {
 
 /** Below this many data points we show counts but no percentages/scores. */
 export const MIN_SAMPLE = 5;
+
+/** Stored with every phone number a customer leaves, as the record of what they agreed to. */
+export const CONTACT_CONSENT_TEXT = "I agree that the business may contact me on this number about my feedback.";

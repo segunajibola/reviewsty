@@ -77,9 +77,16 @@ function toSentiment(score: number): Sentiment {
   return score > 0 ? "positive" : score < 0 ? "negative" : "neutral";
 }
 
-export function fallbackAnalysis(content: string, rating: number | null): ReviewAnalysisOutput {
+/** Keyword lists are English (they also catch much Nigerian Pidgin). */
+const LANGUAGE_NAMES: Record<string, string> = { yo: "Yoruba", ig: "Igbo", ha: "Hausa" };
+const KEYWORD_LANGUAGES = new Set(["en", "pcm"]);
+
+export function fallbackAnalysis(content: string, rating: number | null, language: string = "en"): ReviewAnalysisOutput {
   // Questions from the form are stored with the answers; analyse answer lines only.
-  const sentences = splitSentences(content).filter((s) => !/\?$/.test(s));
+  // For Yoruba, Igbo and Hausa the English keyword lists would guess wrongly, so
+  // only the star rating is used and the summary says so.
+  const keywords = KEYWORD_LANGUAGES.has(language);
+  const sentences = keywords ? splitSentences(content).filter((s) => !/\?$/.test(s)) : [];
   let pos = 0;
   let neg = 0;
   const compliments: string[] = [];
@@ -131,7 +138,9 @@ export function fallbackAnalysis(content: string, rating: number | null): Review
   return {
     sentiment,
     confidence: "low",
-    summary: "",
+    summary: keywords
+      ? ""
+      : `Written in ${LANGUAGE_NAMES[language] ?? "another language"}. The automatic (rule-based) check can't read this language, so only the star rating was used. Read the customer's words directly.`,
     topics: [...topics.values()],
     compliments: compliments.slice(0, 6),
     complaints: complaints.slice(0, 6),

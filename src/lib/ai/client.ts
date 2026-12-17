@@ -14,7 +14,7 @@ import type { z } from "zod";
 import { serverEnv, isOpenAIConfigured } from "@/lib/server-env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export type AIFeature = "analysis" | "conversation" | "insights" | "recommendations" | "responses" | "testimonials";
+export type AIFeature = "analysis" | "conversation" | "insights" | "recommendations" | "responses" | "testimonials" | "transcription" | "staff_mentions";
 
 export class AIError extends Error {
   constructor(
@@ -26,7 +26,7 @@ export class AIError extends Error {
 }
 
 let client: OpenAI | undefined;
-function getClient() {
+export function getClient() {
   if (!isOpenAIConfigured) throw new AIError("AI is not configured on this server.", "not_configured");
   client ??= new OpenAI({ apiKey: serverEnv.openaiApiKey, timeout: serverEnv.openaiTimeoutMs, maxRetries: 0 });
   return client;
@@ -34,7 +34,7 @@ function getClient() {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function logUsage(row: {
+export async function logUsage(row: {
   business_id: string | null;
   feature: AIFeature;
   model: string;
@@ -170,6 +170,9 @@ const DAILY_LIMITS: Record<AIFeature, number> = {
   recommendations: 40,
   responses: 150,
   testimonials: 80,
+  /** Voice notes: each is at most ~60 s, so this caps spend at roughly 200 minutes a day per business. */
+  transcription: 200,
+  staff_mentions: 2500,
 };
 
 export async function assertAIBudget(businessId: string, feature: AIFeature) {

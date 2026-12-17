@@ -7,6 +7,8 @@ export interface ReviewFilterParams {
   from?: string;
   to?: string;
   archived?: string;
+  /** "open" | "resolved" (needs migration 8). */
+  attention?: string;
 }
 
 const isDate = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -23,6 +25,7 @@ export function applyReviewFilters<Q extends { eq: any; is: any; gte: any; lt: a
   // Dates are interpreted in Africa/Lagos (UTC+1).
   if (isDate(f.from)) q = q.gte("created_at", `${f.from}T00:00:00+01:00`);
   if (isDate(f.to)) q = q.lt("created_at", new Date(new Date(`${f.to}T00:00:00+01:00`).getTime() + 86400000).toISOString());
+  if (f.attention === "open" || f.attention === "resolved") q = q.eq("attention_status", f.attention);
   const text = f.q?.trim().slice(0, 100);
   if (text) q = q.textSearch("search", text, { type: "websearch", config: "simple" });
   return q;
@@ -30,5 +33,5 @@ export function applyReviewFilters<Q extends { eq: any; is: any; gte: any; lt: a
 
 export function pickFilters(sp: Record<string, string | string[] | undefined>): ReviewFilterParams {
   const g = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
-  return { q: g("q"), sentiment: g("sentiment"), campaign: g("campaign"), rating: g("rating"), from: g("from"), to: g("to"), archived: g("archived") };
+  return { q: g("q"), sentiment: g("sentiment"), campaign: g("campaign"), rating: g("rating"), from: g("from"), to: g("to"), archived: g("archived"), attention: g("attention") };
 }

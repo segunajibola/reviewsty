@@ -132,6 +132,14 @@ export const publicSubmissionSchema = z.object({
   /** Honeypot: real people never fill this. */
   website: z.string().max(0).optional(),
   source: z.enum(["link", "qr", "whatsapp"]).optional(),
+  /** Language the customer used on the page. Their words are stored as written. */
+  language: z.enum(["en", "pcm", "yo", "ig", "ha"]).optional(),
+  /** The text was dictated as a voice note and transcribed (customer reviewed it). */
+  input_method: z.enum(["text", "voice"]).optional(),
+  /** Optional: customer asks to be contacted about their experience. */
+  contact: z
+    .object({ phone: z.string().trim().transform((v) => v.replace(/[\s()-]/g, "")).pipe(z.string().regex(/^\+?[0-9]{7,15}$/, "Enter a valid phone number")), consent: z.literal(true) })
+    .optional(),
 });
 export type PublicSubmission = z.infer<typeof publicSubmissionSchema>;
 
@@ -139,6 +147,7 @@ export const conversationTurnSchema = z.object({
   rating: z.number().int().min(1).max(5).optional(),
   messages: z.array(conversationMessageSchema).min(1).max(9),
   sig: z.string().max(200).optional(),
+  language: z.enum(["en", "pcm", "yo", "ig", "ha"]).optional(),
 });
 
 // ----------------------------------------------------------------- improvement plans
@@ -192,3 +201,22 @@ export const testimonialUpdateSchema = z.object({
   status: z.enum(["draft", "awaiting_approval", "approved", "rejected"]),
   approval_note: optionalText(500),
 });
+
+// ----------------------------------------------------------------- Google review link
+const GOOGLE_HOST = /(^|\.)(google\.com|google\.com\.ng|g\.page|goo\.gl|g\.co)$/i;
+
+export const googleUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "That link is too long.")
+  .transform((v) => v || null)
+  .refine((v) => {
+    if (!v) return true;
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" && GOOGLE_HOST.test(u.hostname);
+    } catch {
+      return false;
+    }
+  }, "Paste the review link from your Google Business Profile (it starts with https:// and is a google.com, g.page or goo.gl address).");
+

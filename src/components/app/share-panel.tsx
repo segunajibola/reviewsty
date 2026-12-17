@@ -7,6 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/app/copy-button";
+import { markOnboardingStep } from "@/app/actions/growth";
+
+/** Getting-started checklist: remember that the owner really shared their link. */
+const markShared = () => {
+  markOnboardingStep("link_copied").catch(() => {});
+};
 
 export function sharePrefill(businessName: string, url: string) {
   return `Hi! Thank you for choosing ${businessName}. We'd really value your honest feedback — good or bad. It takes less than a minute: ${url}`;
@@ -38,7 +44,7 @@ export function SharePanel({ url, businessName, campaignName, paused }: { url: s
           <label htmlFor="share-url" className="text-sm font-medium">Review link</label>
           <div className="flex gap-2">
             <Input id="share-url" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
-            <CopyButton text={url} />
+            <CopyButton text={url} onCopied={markShared} />
             <a href={url} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })} aria-label="Open review page">
               <ExternalLink />
             </a>
@@ -52,11 +58,12 @@ export function SharePanel({ url, businessName, campaignName, paused }: { url: s
               href={`https://wa.me/?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
+              onClick={markShared}
               className={buttonVariants({ size: "sm" }) + " bg-[#128c4a] hover:bg-[#128c4a]/90"}
             >
               <MessageCircle /> Share on WhatsApp
             </a>
-            <CopyButton text={message} label="Copy message" />
+            <CopyButton text={message} label="Copy message" onCopied={markShared} />
           </div>
           <p className="text-xs text-muted-foreground">
             WhatsApp opens with this message ready. You choose who to send it to — nothing is sent automatically.

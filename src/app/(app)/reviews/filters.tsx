@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { selectClass } from "@/components/form";
 
-export function ReviewFilters({ campaigns }: { campaigns: { id: string; name: string }[] }) {
+export function ReviewFilters({ campaigns, followUps = false }: { campaigns: { id: string; name: string }[]; followUps?: boolean }) {
   const router = useRouter();
   const sp = useSearchParams();
   const [q, setQ] = useState(sp.get("q") ?? "");
@@ -19,7 +19,7 @@ export function ReviewFilters({ campaigns }: { campaigns: { id: string; name: st
     next.delete("page");
     start(() => router.push(`/reviews?${next.toString()}`));
   };
-  const active = ["q", "sentiment", "campaign", "rating", "from", "to", "archived"].some((k) => sp.get(k));
+  const active = ["q", "sentiment", "campaign", "rating", "from", "to", "archived", "attention"].some((k) => sp.get(k));
   const cls = selectClass + " h-8 w-auto";
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2" aria-busy={pending}>
@@ -33,6 +33,13 @@ export function ReviewFilters({ campaigns }: { campaigns: { id: string; name: st
         <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
         <Input aria-label="Search reviews" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search feedback or names…" className="h-8 pl-8" />
       </form>
+      {followUps && (
+        <select aria-label="Follow-up" className={cls} value={sp.get("attention") ?? ""} onChange={(e) => set("attention", e.target.value)}>
+          <option value="">All feedback</option>
+          <option value="open">Needs attention</option>
+          <option value="resolved">Resolved</option>
+        </select>
+      )}
       <select aria-label="Sentiment" className={cls} value={sp.get("sentiment") ?? ""} onChange={(e) => set("sentiment", e.target.value)}>
         <option value="">All sentiment</option>
         <option value="positive">Positive</option>

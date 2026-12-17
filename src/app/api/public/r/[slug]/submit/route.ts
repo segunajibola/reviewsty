@@ -9,6 +9,31 @@ import { openerFor } from "@/lib/ai/prompts";
 import { serverEnv } from "@/lib/server-env";
 import { analyzeReview } from "@/lib/reviews/process";
 import { formatDate, nextUsageReset } from "@/lib/format";
+import { alertIfNeedsAttention } from "@/lib/push";
+import type { PublicSubmission } from "@/lib/validation";
+import { CONTACT_CONSENT_TEXT } from "@/lib/constants";
+
+/**
+ * Language, input method and (optional, consented) contact number. Written
+ * by the server only; failures are logged and never lose the review itself.
+ */
+async function saveSubmissionDetails(reviewId: string, businessId: string, p: PublicSubmission) {
+  const admin = createAdminClient();
+  const details: Record<string, unknown> = {};
+  if (p.language && p.language !== "en") details.language = p.language;
+  if (p.input_method === "voice") details.input_method = "voice";
+  if (p.contact) details.contact_requested = true;
+  if (Object.keys(details).length) {
+    const { error } = await admin.from("reviews").update(details as never).eq("id", reviewId);
+    if (error) console.error("[submit] details not saved", error.message);
+  }
+  if (p.contact) {
+    const { error } = await admin
+      .from("review_contacts")
+      .upsert({ review_id: reviewId, business_id: businessId, phone: p.contact.phone, consent_text: CONTACT_CONSENT_TEXT } as never, { onConflict: "review_id" });
+    if (error) console.error("[submit] contact not saved", error.message);
+  }
+}
 
 export const maxDuration = 60;
 
@@ -40,7 +65,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/public/r/[s
   if (p.mode === "conversation") {
     const msgs = p.conversation ?? [];
     if (!msgs.some((m) => m.role === "customer")) return json({ error: "Please tell us a little about your experience first." }, 400);
-    if (!verifyTranscript(serverEnv.appSecret, slug, msgs, openerFor(campaign.business_name), p.conversation_sig)) {
+    if (!verifyTranscript(serverEnv.appSecret, slug, msgs, openerFor(campaign.business_name, p.language ?? "en"), p.conversation_sig)) {
       return json({ error: "This conversation couldn't be verified. Please use the form instead." }, 400);
     }
   }
@@ -87,11 +112,17 @@ export async function POST(request: Request, ctx: RouteContext<"/api/public/r/[s
     if (consentErr) console.error("[submit] consent not saved", consentErr.message);
   }
   if (!result.duplicate) {
+    await saveSubmissionDetails(result.review_id, campaign.business_id, p);
     after(async () => {
       try {
         await analyzeReview(result.review_id);
       } catch (e) {
         console.error("[submit] analysis failed", e instanceof Error ? e.message : e);
+      }
+      try {
+        await alertIfNeedsAttention(result.review_id);
+      } catch (e) {
+        console.error("[submit] alert failed", e instanceof Error ? e.message : e);
       }
     });
   }

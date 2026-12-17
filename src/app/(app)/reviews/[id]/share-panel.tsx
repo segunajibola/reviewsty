@@ -11,6 +11,16 @@ import { saveShare, stopSharing } from "@/app/actions/sharing";
 import { cn } from "@/lib/utils";
 
 const noop = () => () => {};
+const CARD_STYLES = [
+  { id: "classic", label: "Classic" },
+  { id: "bold", label: "Bold" },
+  { id: "minimal", label: "Minimal" },
+] as const;
+const CARD_SIZES = [
+  { id: "square", label: "Square" },
+  { id: "story", label: "Story" },
+  { id: "wide", label: "Wide" },
+] as const;
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 export interface ExistingShare {
@@ -38,6 +48,8 @@ export function SharePanel({
   const [share, setShare] = useState<ExistingShare | null>(existing?.active ? existing : null);
   const [editing, setEditing] = useState(!existing?.active);
   const [sharingNative, setSharingNative] = useState(false);
+  const [cardStyle, setCardStyle] = useState<(typeof CARD_STYLES)[number]["id"]>("classic");
+  const [cardFormat, setCardFormat] = useState<(typeof CARD_SIZES)[number]["id"]>("square");
   const { pending, run } = useServerAction();
   // Web Share API exists only in the browser (mostly mobile); false during server render.
   const canNativeShare = useSyncExternalStore(noop, () => "share" in navigator, () => false);
@@ -98,13 +110,13 @@ export function SharePanel({
     { label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(share.url)}` },
     { label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(share.url)}` },
   ];
-  const imageUrl = `/s/${share.token}/image`;
+  const imageUrl = `/s/${share.token}/image?style=${cardStyle}&format=${cardFormat}`;
 
   async function nativeShare() {
     setSharingNative(true);
     try {
       const blob = await (await fetch(imageUrl)).blob();
-      const file = new File([blob], `review-${share!.token}.png`, { type: "image/png" });
+      const file = new File([blob], `review-${share!.token}-${cardFormat}.png`, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: `${text}\n${share!.url}` });
       else await navigator.share({ text, url: share!.url });
     } catch (e) {
@@ -116,8 +128,23 @@ export function SharePanel({
 
   return (
     <div className="grid gap-4">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/s/${share.token}/opengraph-image`} alt="Preview of the shared review card" className="w-full rounded-lg border" />
+      <div className="grid gap-2">
+        <div className="flex flex-wrap gap-1" role="group" aria-label="Card design">
+          {CARD_STYLES.map((st) => (
+            <button key={st.id} type="button" onClick={() => setCardStyle(st.id)} aria-pressed={cardStyle === st.id} className={cn("rounded-md border px-2 py-1 text-xs", cardStyle === st.id ? "border-primary bg-accent font-medium" : "text-muted-foreground")}>
+              {st.label}
+            </button>
+          ))}
+          <span className="mx-1 w-px bg-border" aria-hidden />
+          {CARD_SIZES.map((sz) => (
+            <button key={sz.id} type="button" onClick={() => setCardFormat(sz.id)} aria-pressed={cardFormat === sz.id} className={cn("rounded-md border px-2 py-1 text-xs", cardFormat === sz.id ? "border-primary bg-accent font-medium" : "text-muted-foreground")}>
+              {sz.label}
+            </button>
+          ))}
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={imageUrl} src={imageUrl} alt="Preview of the shared review card" className={cn("rounded-lg border", cardFormat === "story" ? "mx-auto max-h-96 w-auto" : "w-full")} />
+      </div>
       <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-2">
         <code className="min-w-0 flex-1 truncate text-xs">{share.url}</code>
         <CopyButton text={share.url} />
@@ -129,10 +156,10 @@ export function SharePanel({
         {links.map((l) => (
           <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "outline" })}>{l.label}</a>
         ))}
-        <a href={imageUrl} download={`review-${share.token}.png`} className={buttonVariants({ size: "sm", variant: "outline" })}><Download /> Image</a>
+        <a href={imageUrl} download={`review-${share.token}-${cardFormat}.png`} className={buttonVariants({ size: "sm", variant: "outline" })}><Download /> Image</a>
         <a href={share.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "sm", variant: "ghost" })}><ExternalLink /> View</a>
       </div>
-      <p className="text-xs text-muted-foreground">For Instagram or WhatsApp Status, download the square image and post it from the app. Nothing is posted automatically.</p>
+      <p className="text-xs text-muted-foreground">For Instagram posts use Square; for WhatsApp Status or Instagram Stories use Story. Download the image and post it from the app. Nothing is posted automatically.</p>
       {canManage && (
         <div className="flex flex-wrap gap-2 border-t pt-3">
           <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>Edit text or name</Button>

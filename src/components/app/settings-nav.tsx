@@ -6,9 +6,14 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/settings", label: "Business profile" },
+  { href: "/settings/google", label: "Google reviews" },
   { href: "/settings/branding", label: "Branding" },
+  { href: "/settings/widget", label: "Website widget" },
+  { href: "/settings/alerts", label: "Alerts" },
+  { href: "/settings/staff", label: "Staff" },
   { href: "/settings/locations", label: "Locations" },
   { href: "/settings/team", label: "Team" },
+  { href: "/settings/referrals", label: "Refer & earn" },
   { href: "/settings/account", label: "Your account" },
 ];
 
