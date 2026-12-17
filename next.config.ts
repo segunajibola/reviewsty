@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { auditEnv } from "./src/lib/env-audit";
 
 const supabaseHost = (() => {
   try {
@@ -42,4 +44,20 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+
+/**
+ * Checks environment variable names before building (names only, never values).
+ * On Vercel a misconfiguration fails the build with a clear message instead of
+ * shipping a site that errors at runtime; elsewhere it only warns.
+ */
+export default function config(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_BUILD) {
+    const { errors, warnings } = auditEnv(process.env);
+    for (const w of warnings) console.warn(`[env] warning: ${w}`);
+    for (const e of errors) console.error(`[env] error: ${e}`);
+    if (errors.length && process.env.VERCEL) {
+      throw new Error(`Environment variables need fixing in Vercel (${errors.length} problem${errors.length > 1 ? "s" : ""} listed above).`);
+    }
+  }
+  return nextConfig;
+}

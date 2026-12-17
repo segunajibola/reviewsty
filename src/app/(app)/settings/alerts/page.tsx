@@ -40,7 +40,7 @@ export default async function AlertsPage() {
             <PushToggle vapidPublicKey={serverEnv.vapidPublicKey} />
           ) : (
             <p className="rounded-lg border border-dashed p-3 text-muted-foreground">
-              Browser alerts aren&apos;t set up on this server yet. The site owner needs to add <code>NEXT_PUBLIC_VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> and{" "}
+              Browser alerts aren&apos;t set up on this server yet. The site owner needs to add <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> and{" "}
               <code>VAPID_SUBJECT</code> (see README).
             </p>
           )}

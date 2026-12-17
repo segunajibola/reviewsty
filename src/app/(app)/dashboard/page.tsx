@@ -77,6 +77,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
   const warnings: string[] = [];
   if (!isServiceRoleConfigured) warnings.push("SUPABASE_SERVICE_ROLE_KEY is not set, so public review pages can't accept submissions yet.");
+  if (!isServiceRoleConfigured) warnings.push("SUPABASE_SERVICE_ROLE_KEY is not set on the server, so public review pages can't save feedback.");
   if (!isOpenAIConfigured && ws.can("ai_analysis")) warnings.push("OPENAI_API_KEY is not set. Reviews are analysed with the built-in rule-based fallback, which is less accurate.");
   if (billingMode() === "unconfigured") warnings.push("Payments aren't configured (no PAYSTACK_SECRET_KEY), so upgrades are unavailable.");
 

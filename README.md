@@ -76,7 +76,7 @@ Owners can get a browser notification when a review needs attention (rating of 2
 
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | public key (safe in the browser) |
+| `VAPID_PUBLIC_KEY` | public key, read on the server and passed to the page (the old name `NEXT_PUBLIC_VAPID_PUBLIC_KEY` still works) |
 | `VAPID_PRIVATE_KEY` | private key (server only) |
 | `VAPID_SUBJECT` | `mailto:` address or site URL |
 

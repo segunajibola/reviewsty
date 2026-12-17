@@ -29,7 +29,8 @@ export const serverEnv = {
     process.env.APP_SECRET ||
     (serviceKey ? createHash("sha256").update("insightloop:" + serviceKey).digest("hex") : ""),
   /** Web Push (browser alerts). Generate with: npx web-push generate-vapid-keys */
-  vapidPublicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
+  /** Public key, read here and handed to the browser as a prop, so it needs no NEXT_PUBLIC_ prefix (the old name still works). */
+  vapidPublicKey: process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "",
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY ?? "",
   vapidSubject: process.env.VAPID_SUBJECT ?? "",
   /** Comma-separated emails allowed into /admin. Empty = nobody. */

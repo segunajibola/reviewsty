@@ -265,7 +265,7 @@ DB tests: users and anon can't call the admin functions, and revenue counts only
 
 - **Supabase:** review and apply migration 8 to `jqyykmoejjakuowlhxnx`.
 - **Platform admin:** `PLATFORM_ADMIN_EMAILS` in `.env.local` and in Vercel.
-- **Push alerts:** `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Generate the keys with `npx web-push generate-vapid-keys`.
+- **Push alerts:** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Generate the keys with `npx web-push generate-vapid-keys`.
 - **Voice:** `OPENAI_API_KEY`; `OPENAI_TRANSCRIBE_MODEL` is optional.
 - **Paystack:** `PAYSTACK_SECRET_KEY`, the webhook URL, and `paystack_annual_plan_code` for Pro and Business.
 
