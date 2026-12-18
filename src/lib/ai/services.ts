@@ -4,7 +4,6 @@
  * (postprocess.ts). Callers are responsible for plan checks.
  */
 import "server-only";
-import { serverEnv } from "@/lib/server-env";
 import { runStructured, assertAIBudget } from "@/lib/ai/client";
 import {
   analysisPrompt,
@@ -78,7 +77,6 @@ export async function generateInsightsWithAI(
     schemaName: "business_insights",
     system,
     user,
-    model: input.advanced ? serverEnv.openaiModelAdvanced : serverEnv.openaiModel,
     maxTokens: 6000,
   });
   return { output: res.data, model: res.model };

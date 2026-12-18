@@ -28,7 +28,7 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const header = (
     <PageHeader
       title="AI Insights"
-      description="Patterns across your reviews, each backed by the actual feedback behind it."
+      description="Patterns across your reviews, each backed by the actual feedback behind it. AI insights can be refreshed once a week."
       actions={
         ws.can("insights") ? (
           <ActionButton action={generateInsights}>

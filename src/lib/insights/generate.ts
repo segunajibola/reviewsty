@@ -9,6 +9,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isOpenAIConfigured } from "@/lib/server-env";
 import { generateInsightsWithAI, generateRecommendationWithAI } from "@/lib/ai/services";
+import { AIError } from "@/lib/ai/client";
 import { processInsights, type ProcessedInsight } from "@/lib/ai/postprocess";
 import { buildFallbackInsights, type AnalysedReviewRow } from "@/lib/ai/fallback-insights";
 import { PLAYBOOKS, FALLBACK_MODEL } from "@/lib/ai/fallback";
@@ -93,6 +94,8 @@ export async function generateBusinessInsights(ws: Workspace) {
       provider = "openai";
       model = res.model;
     } catch (e) {
+      // Over the plan's limit: keep the current insights rather than replacing them with rule-based ones.
+      if (e instanceof AIError && e.code === "budget_exceeded") throw e;
       aiError = e instanceof Error ? e.message : "AI failed";
       processed = buildFallbackInsights(rows.filter((r) => r.analysis).map((r) => ({ id: r.id, content: r.content, ...r.analysis! })), existing);
     }
@@ -209,6 +212,7 @@ export async function generateRecommendation(ws: Workspace, insightId: string) {
         model: res.model,
       };
     } catch (e) {
+      if (e instanceof AIError && e.code === "budget_exceeded") return { error: e.message } as const;
       aiError = e instanceof Error ? e.message : "AI failed";
       payload = playbook();
     }

@@ -37,7 +37,7 @@ The migrations do the following:
 
 ### 2. OpenAI (optional)
 
-Set `OPENAI_API_KEY`. Model ids are configurable through `OPENAI_MODEL` (per-review work) and `OPENAI_MODEL_ADVANCED` (Business-plan insights). Check that they exist on your account.
+Set `OPENAI_API_KEY`. Model ids are configurable through `OPENAI_MODEL` (replies, testimonials, insights; default gpt-5.4-mini) and `OPENAI_MODEL_FAST` (per-review analysis and follow-up questions; default gpt-5.4-nano). Check that they exist on your account. Per-plan AI limits, models and reasoning effort per task are set in `src/lib/ai/cost-policy.ts`.
 
 Without a key, or on plans without AI features, a rule-based keyword analyser and pre-written improvement playbooks are used instead. They are always labelled in the UI as "rule-based", never presented as AI.
 
@@ -107,7 +107,7 @@ Revenue on `/admin` counts only verified, non-demo, successful payments. Complim
 | | Free | Pro | Business |
 |---|---|---|---|
 | Price / month | ₦0 | ₦5,000 | ₦15,000 |
-| Reviews / month | 30 | 500 | 2,000 |
+| Reviews / month | 30 | 300 | 1,000 |
 | Active campaigns | 1 | Unlimited | Unlimited |
 | Share reviews to social media | ✓ | ✓ | ✓ |
 | AI chat, analysis, insights, recommendations, responses, learning, plans, testimonials, CSV export | — | ✓ | ✓ |

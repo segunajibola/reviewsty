@@ -10,11 +10,11 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE
 export const serverEnv = {
   supabaseServiceKey: serviceKey,
   openaiApiKey: process.env.OPENAI_API_KEY ?? "",
-  /** Cost-conscious default for per-review work. */
+  /** "standard" tier: text people read (replies, testimonials) and insights. See src/lib/ai/cost-policy.ts. */
   openaiModel: process.env.OPENAI_MODEL || "gpt-5.4-mini",
-  /** Used for business-wide insights on the Business plan ("advanced insights"). */
-  openaiModelAdvanced: process.env.OPENAI_MODEL_ADVANCED || "gpt-5.4",
-  /** Optional: low | medium | high. Only send for reasoning models that accept it. */
+  /** "fast" tier: high-volume, simple work (per-review analysis, follow-up questions). */
+  openaiModelFast: process.env.OPENAI_MODEL_FAST || "gpt-5.4-nano",
+  /** Optional override for every task: low | medium | high. Blank = each task's own setting (cost-policy.ts). */
   openaiReasoningEffort: process.env.OPENAI_REASONING_EFFORT || "",
   openaiTimeoutMs: Number(process.env.OPENAI_TIMEOUT_MS || 45000),
   /** Speech-to-text model for voice-note reviews. */

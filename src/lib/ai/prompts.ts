@@ -65,12 +65,13 @@ export function analysisPrompt(input: { business: BusinessContext; content: stri
     "Scorecard categories: customer_service (staff, attitude, helpfulness), communication (responsiveness, updates, clarity), " +
       "quality (product/service quality), pricing_value (price, value for money), delivery (speed, reliability, fulfilment). " +
       "Include a category only if the feedback explicitly talks about it.",
-    input.knownTopics.length
-      ? `Reuse one of these existing topic labels when it fits, so topics can be counted consistently: ${input.knownTopics.slice(0, 40).join(", ")}.`
-      : "Use short, generic, lowercase topic labels so they can be counted across reviews.",
+    "Use short, generic, lowercase topic labels so they can be counted across reviews. " +
+      "If existing topic labels are listed, reuse one of them when it fits, so topics can be counted consistently.",
   ].join("\n");
+  // The system text above is identical for every review (no business details), so OpenAI can cache it.
   const user = [
     businessLine(input.business),
+    input.knownTopics.length ? `Existing topic labels: ${input.knownTopics.slice(0, 40).join(", ")}.` : "",
     input.rating ? `Star rating given: ${input.rating}/5.` : "No star rating given.",
     input.language && input.language !== "en" ? `The customer chose ${languageName(input.language)} on the feedback page.` : "",
     feedbackBlock(input.content || "(no written feedback)"),
@@ -81,7 +82,8 @@ export function analysisPrompt(input: { business: BusinessContext; content: stri
 }
 
 // ----------------------------------------------------------------- conversation
-export const MAX_FOLLOW_UPS = 3;
+/** Kept at 2 to control AI cost per review (cost-policy.ts). */
+export const MAX_FOLLOW_UPS = 2;
 
 /** First assistant message. Part of the signed transcript, so it must be deterministic. */
 export function openerFor(businessName: string, language: LanguageCode = "en") {

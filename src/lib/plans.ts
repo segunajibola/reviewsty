@@ -52,7 +52,7 @@ export const FEATURE_MIN_PLAN: Record<FeatureKey, "free" | "pro" | "business"> =
   team: "business",
   locations: "business",
   priority_support: "business",
-  voice_reviews: "pro",
+  voice_reviews: "business",
   staff_mentions: "business",
 };
 

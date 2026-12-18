@@ -24,6 +24,7 @@ import { followUpMessage, whatsappLink } from "@/lib/whatsapp";
 import { flagForFollowUp, reopenComplaint } from "@/app/actions/growth";
 import { ResolveForm } from "@/components/app/growth-forms";
 import { MessageCircle, Phone } from "lucide-react";
+import { limitFor } from "@/lib/ai/cost-policy";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -139,7 +140,7 @@ export default async function ReviewPage({ params }: PageProps<"/reviews/[id]">)
             </div>
           </Section>
 
-          <Section title="Suggested response" description="Draft a reply to send through your own channel.">
+          <Section title="Suggested response" description={`Draft a reply to send through your own channel. AI drafts: ${limitFor("responses", ws.entitlements.plan_code).max} every 30 days on your plan.`}>
             <ReplyComposer reviewId={id} aiAllowed={ws.can("ai_responses") && isOpenAIConfigured} suggestedTone={suggestedTone} />
             {(responses ?? []).length > 0 && (
               <div className="mt-5 grid gap-3 border-t pt-4">

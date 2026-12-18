@@ -49,8 +49,9 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
   const lifetime = Boolean(paid && sub && sub.status === "active" && !sub.current_period_end);
   const canPay = ws.isManager && mode !== "unconfigured";
   // Yearly = 10 x monthly (two months free). Only offered once annual prices exist (migration 8).
+  // Yearly is shown first: one payment fee a year instead of twelve, and paid up front.
   const annualAvailable = plans.some((p) => p.price_kobo > 0 && p.annual_price_kobo);
-  const interval: "monthly" | "yearly" = annualAvailable && sp.interval === "yearly" ? "yearly" : "monthly";
+  const interval: "monthly" | "yearly" = annualAvailable && sp.interval !== "monthly" ? "yearly" : "monthly";
   const priceFor = (p: SubscriptionPlan) => (interval === "yearly" ? annualPriceKobo(p) : p.price_kobo);
   const per = interval === "yearly" ? "year" : "month";
 
@@ -113,10 +114,10 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
       {annualAvailable && (
         <div className="mb-4 flex items-center gap-3">
           <div className="inline-grid grid-cols-2 rounded-lg bg-muted p-1 text-sm" role="group" aria-label="Billing period">
-            {(["monthly", "yearly"] as const).map((i) => (
+            {(["yearly", "monthly"] as const).map((i) => (
               <Link
                 key={i}
-                href={i === "yearly" ? "/billing?interval=yearly" : "/billing"}
+                href={i === "yearly" ? "/billing" : "/billing?interval=monthly"}
                 scroll={false}
                 aria-current={interval === i ? "true" : undefined}
                 className={cn("rounded-md px-3 py-1.5 text-center", interval === i ? "bg-background font-medium shadow-xs" : "text-muted-foreground")}
@@ -125,7 +126,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
               </Link>
             ))}
           </div>
-          <p className="text-sm text-muted-foreground">Pay yearly and get 2 months free.</p>
+          <p className="text-sm text-muted-foreground"><span className="font-medium text-primary">Pay yearly and get 2 months free.</span> One payment, no monthly renewals to worry about.</p>
         </div>
       )}
       <div className="mb-6 grid gap-4 md:grid-cols-3">
@@ -143,6 +144,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
               <p className="mt-2 text-2xl font-semibold">{p.price_kobo ? formatNaira(priceFor(p)) : "₦0"}<span className="text-sm font-normal text-muted-foreground"> / {per}</span></p>
               {interval === "yearly" && p.price_kobo > 0 && (
                 <p className="text-xs text-muted-foreground">Same as {formatNaira(Math.round(priceFor(p) / 12))} a month · you save {formatNaira(p.price_kobo * 12 - priceFor(p))}</p>
+              )}
+              {annualAvailable && interval === "monthly" && p.price_kobo > 0 && (
+                <Link href="/billing" scroll={false} className="text-xs font-medium text-primary hover:underline">
+                  Save {formatNaira(p.price_kobo * 12 - annualPriceKobo(p))} by paying yearly
+                </Link>
               )}
               {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
               <ul className="mt-4 grid flex-1 content-start gap-1.5 text-sm">

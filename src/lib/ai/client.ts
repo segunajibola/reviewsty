@@ -4,7 +4,9 @@
  *   - timeouts, retries with backoff on 429/5xx/timeouts, one corrective
  *     retry on invalid JSON, and a json_object fallback if a model rejects
  *     the strict schema;
- *   - token usage logging (ai_usage_logs) for cost tracking and rate limits.
+ *   - per-task model tier and reasoning effort (cost-policy.ts);
+ *   - prompt caching: a stable prompt_cache_key per task, and cached tokens logged;
+ *   - token usage logging (ai_usage_logs) for cost tracking and per-plan limits.
  * API keys never leave the server.
  */
 import "server-only";
@@ -13,8 +15,9 @@ import { zodResponseFormat } from "openai/helpers/zod";
 import type { z } from "zod";
 import { serverEnv, isOpenAIConfigured } from "@/lib/server-env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { AI_TASKS, WINDOW_DAYS, limitFor, limitMessage, type AIFeature } from "@/lib/ai/cost-policy";
 
-export type AIFeature = "analysis" | "conversation" | "insights" | "recommendations" | "responses" | "testimonials" | "transcription" | "staff_mentions";
+export type { AIFeature };
 
 export class AIError extends Error {
   constructor(
@@ -40,11 +43,20 @@ export async function logUsage(row: {
   model: string;
   prompt_tokens: number;
   completion_tokens: number;
+  /** Prompt tokens served from OpenAI's prompt cache (billed at about 10% of the normal rate). */
+  cached_tokens?: number;
   success: boolean;
   error_code?: string;
 }) {
   try {
-    await createAdminClient().from("ai_usage_logs").insert(row as never);
+    const admin = createAdminClient();
+    const { error } = await admin.from("ai_usage_logs").insert(row as never);
+    if (error && row.cached_tokens !== undefined) {
+      // Database not yet migrated (no cached_tokens column): keep the row, which the limits depend on.
+      const { cached_tokens: _drop, ...rest } = row;
+      void _drop;
+      await admin.from("ai_usage_logs").insert(rest as never);
+    }
   } catch {
     // Logging must never break the user-facing action.
   }
@@ -57,6 +69,7 @@ export interface StructuredRequest<S extends z.ZodType> {
   schemaName: string;
   system: string;
   user: string;
+  /** Override the model chosen from the task's tier. */
   model?: string;
   maxTokens?: number;
 }
@@ -69,9 +82,14 @@ export interface StructuredResult<T> {
 
 export async function runStructured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<StructuredResult<z.infer<S>>> {
   const openai = getClient();
-  const model = req.model ?? serverEnv.openaiModel;
-  const usage = { prompt: 0, completion: 0 };
+  const task = AI_TASKS[req.feature as keyof typeof AI_TASKS];
+  const model = req.model ?? (task?.tier === "fast" ? serverEnv.openaiModelFast : serverEnv.openaiModel);
+  const reasoning = serverEnv.openaiReasoningEffort || task?.reasoning || "";
+  const usage = { prompt: 0, completion: 0, cached: 0 };
   let useStrictSchema = true;
+  // Some models or OpenAI-compatible providers reject these; drop them once if so.
+  let sendReasoning = Boolean(reasoning);
+  let sendCacheKey = true;
   let correction: string | null = null;
   let lastError: unknown;
 
@@ -88,12 +106,13 @@ export async function runStructured<S extends z.ZodType>(req: StructuredRequest<
         messages,
         max_completion_tokens: req.maxTokens ?? 1500,
         response_format: useStrictSchema ? zodResponseFormat(req.schema as never, req.schemaName) : { type: "json_object" },
-        ...(serverEnv.openaiReasoningEffort
-          ? { reasoning_effort: serverEnv.openaiReasoningEffort as OpenAI.ReasoningEffort }
-          : {}),
+        ...(sendReasoning ? { reasoning_effort: reasoning as OpenAI.ReasoningEffort } : {}),
+        // Same key for every call of a task, so requests sharing the fixed instructions reuse OpenAI's prompt cache.
+        ...(sendCacheKey ? { prompt_cache_key: `reviewsty-${req.feature}-v1` } : {}),
       });
       usage.prompt += completion.usage?.prompt_tokens ?? 0;
       usage.completion += completion.usage?.completion_tokens ?? 0;
+      usage.cached += completion.usage?.prompt_tokens_details?.cached_tokens ?? 0;
 
       const choice = completion.choices[0];
       if (choice?.message?.refusal) throw new AIError("The AI declined this request.", "invalid_output");
@@ -115,11 +134,19 @@ export async function runStructured<S extends z.ZodType>(req: StructuredRequest<
         lastError = new AIError("AI output failed validation.", "invalid_output");
         continue;
       }
-      await logUsage({ business_id: req.businessId, feature: req.feature, model, prompt_tokens: usage.prompt, completion_tokens: usage.completion, success: true });
-      return { data: parsed.data, model, usage };
+      await logUsage({ business_id: req.businessId, feature: req.feature, model, prompt_tokens: usage.prompt, completion_tokens: usage.completion, cached_tokens: usage.cached, success: true });
+      return { data: parsed.data, model, usage: { prompt: usage.prompt, completion: usage.completion } };
     } catch (e) {
       lastError = e;
       if (e instanceof AIError) break;
+      if (e instanceof BadRequestError && sendReasoning && /reasoning/i.test(e.message)) {
+        sendReasoning = false;
+        continue;
+      }
+      if (e instanceof BadRequestError && sendCacheKey && /prompt_cache_key/i.test(e.message)) {
+        sendCacheKey = false;
+        continue;
+      }
       if (e instanceof BadRequestError && useStrictSchema && /schema|response_format|json/i.test(e.message)) {
         useStrictSchema = false; // model doesn't accept this strict schema: fall back to JSON mode
         continue;
@@ -147,6 +174,7 @@ export async function runStructured<S extends z.ZodType>(req: StructuredRequest<
     model,
     prompt_tokens: usage.prompt,
     completion_tokens: usage.completion,
+    cached_tokens: usage.cached,
     success: false,
     error_code: code,
   });
@@ -160,31 +188,23 @@ export async function runStructured<S extends z.ZodType>(req: StructuredRequest<
 
 // ----------------------------------------------------------------- budgets
 /**
- * Per-business AI rate limits (cost control), counted from ai_usage_logs.
- * Per-review analysis is already bounded by the monthly review allowance.
+ * Per-plan AI limits (cost-policy.ts), counted from ai_usage_logs over a
+ * rolling window. Calls that failed before using any tokens don't count.
  */
-const DAILY_LIMITS: Record<AIFeature, number> = {
-  analysis: 2500,
-  conversation: 1500,
-  insights: 12,
-  recommendations: 40,
-  responses: 150,
-  testimonials: 80,
-  /** Voice notes: each is at most ~60 s, so this caps spend at roughly 200 minutes a day per business. */
-  transcription: 200,
-  staff_mentions: 2500,
-};
-
 export async function assertAIBudget(businessId: string, feature: AIFeature) {
-  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  const { count, error } = await createAdminClient()
+  const admin = createAdminClient();
+  const { data: ent } = await admin.rpc("business_entitlements", { p_business: businessId } as never);
+  const limit = limitFor(feature, (ent as { plan_code?: string } | null)?.plan_code);
+  if (limit.max <= 0) throw new AIError(limitMessage(feature, limit), "budget_exceeded");
+
+  const since = new Date(Date.now() - WINDOW_DAYS[limit.window] * 24 * 3600 * 1000).toISOString();
+  const { count, error } = await admin
     .from("ai_usage_logs")
     .select("id", { count: "exact", head: true })
     .eq("business_id", businessId)
     .eq("feature", feature)
+    .or("success.eq.true,prompt_tokens.gt.0")
     .gte("created_at", since);
   if (error) return; // fail open on a logging read error; provider limits still apply
-  if ((count ?? 0) >= DAILY_LIMITS[feature]) {
-    throw new AIError("You've reached today's limit for this AI feature. It resets within 24 hours.", "budget_exceeded");
-  }
+  if ((count ?? 0) >= limit.max) throw new AIError(limitMessage(feature, limit), "budget_exceeded");
 }
