@@ -188,7 +188,7 @@ export default async function Home() {
         {/* Hero */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:py-20 lg:grid-cols-[1.2fr_1fr]">
           <div className="text-center lg:text-left">
-            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Unhappy customers don&apos;t complain. They stop coming.</h1>
+            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Unhappy customers don&apos;t complain. They stop coming back.</h1>
             <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground lg:mx-0">
               Customers scan a QR code and tell you privately what went wrong, so you can fix it while it still matters. Happy
               customers get one tap to your Google page.
