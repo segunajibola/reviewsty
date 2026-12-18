@@ -89,9 +89,9 @@ test("answerExcerpt shows the customer's words, not the questions", async () => 
 test("shared links never use localhost on a deployed site", async () => {
   const { resolveSiteUrl } = await import("@/lib/env");
   const prod = { VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "reviewsty.vercel.app" };
-  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "https://reviewsty.vercel.app/" }), "https://reviewsty.vercel.app");
-  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), "https://reviewsty.vercel.app");
-  assert.equal(resolveSiteUrl({ ...prod }), "https://reviewsty.vercel.app");
+  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "https://reviewsty.vercel.app/" }), "https://www.reviewsty.com");
+  assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), "https://www.reviewsty.com");
+  assert.equal(resolveSiteUrl({ ...prod }), "https://www.reviewsty.com");
   assert.equal(resolveSiteUrl({ ...prod, NEXT_PUBLIC_SITE_URL: "https://reviews.example.ng" }), "https://reviews.example.ng");
   // On a dev PC a localhost setting is respected.
   assert.equal(resolveSiteUrl({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }), "http://localhost:3000");

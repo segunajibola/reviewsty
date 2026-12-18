@@ -10,16 +10,23 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT
  * codes, share cards, referral and widget links, page metadata).
  * NEXT_PUBLIC_SITE_URL wins, except that a deployed site never hands out a
  * localhost address: on Vercel a missing or localhost value falls back to the
- * project's production domain, which Vercel provides automatically.
+ * project's production domain. A *.vercel.app address is never handed out:
+ * it is swapped for the brand domain, so QR codes and pasted links always
+ * show reviewsty.com.
  */
+export const CANONICAL_SITE_URL = "https://www.reviewsty.com";
+
 export function resolveSiteUrl(env: Record<string, string | undefined>) {
   const configured = (env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
   const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured);
   const onVercel = Boolean(env.VERCEL || env.NEXT_PUBLIC_VERCEL_ENV);
-  if (configured && !(isLocal && onVercel)) return configured;
-  const production = env.VERCEL_PROJECT_PRODUCTION_URL ?? env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
-  if (onVercel && production) return `https://${production.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
-  return configured;
+  let url = configured;
+  if (!configured || (isLocal && onVercel)) {
+    const production = env.VERCEL_PROJECT_PRODUCTION_URL ?? env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+    url = onVercel && production ? `https://${production.replace(/^https?:\/\//, "").replace(/\/+$/, "")}` : configured;
+  }
+  if (/^https?:\/\/[^/]+\.vercel\.app$/i.test(url)) return CANONICAL_SITE_URL;
+  return url;
 }
 
 export const publicEnv = {

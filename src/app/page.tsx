@@ -291,18 +291,19 @@ export default async function Home() {
 
         {/* Founder and trust */}
         <section className="border-y bg-muted/30">
-          <div className="mx-auto grid max-w-4xl gap-8 px-4 py-16 md:grid-cols-[auto_1fr] md:items-center">
-            <div className="mx-auto grid size-20 place-items-center rounded-full bg-primary text-3xl font-semibold text-primary-foreground">S</div>
-            <div className="text-center md:text-left">
-              <h2 className="text-2xl font-semibold tracking-tight">Built in Lagos by Segun</h2>
-              <p className="mt-2 text-pretty text-muted-foreground">
-                I built Reviewsty because I kept seeing great Nigerian businesses lose customers over small problems nobody told them about.
-                Message me directly. I&apos;ll help you set up your page and print your first QR cards.
-              </p>
-              <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row md:items-start">
+          <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+            <figure>
+              <blockquote className="text-pretty text-xl leading-relaxed sm:text-2xl">
+                &ldquo;I built Reviewsty because I kept seeing great Nigerian businesses lose customers over small problems nobody told them about.
+                Message me directly. I&apos;ll help you set up your page and print your first QR cards.&rdquo;
+              </blockquote>
+              <figcaption className="mt-4 font-medium text-muted-foreground">Founder</figcaption>
+            </figure>
+            <div>
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 {siteConfig.supportWhatsapp && (
                   <a
-                    href={`https://wa.me/${siteConfig.supportWhatsapp}?text=${encodeURIComponent("Hi Segun, I'd like to know more about Reviewsty.")}`}
+                    href={`https://wa.me/${siteConfig.supportWhatsapp}?text=${encodeURIComponent("Hi, I'd like to know more about Reviewsty.")}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#25D366] px-4 text-sm font-medium text-white hover:opacity-90"

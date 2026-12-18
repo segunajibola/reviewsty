@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
   images: supabaseHost
     ? { remotePatterns: [{ protocol: "https", hostname: supabaseHost }] }
     : undefined,
+  // The old Vercel address moves visitors to the brand domain (old QR codes keep
+  // working). /api is left alone so webhooks still pointing there are not broken.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "reviewsty.vercel.app" }],
+        destination: "https://www.reviewsty.com/:path",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
