@@ -8,16 +8,18 @@ import { getUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { FEATURES, formatNaira, type FeatureKey } from "@/lib/plans";
+import { annualPriceKobo } from "@/lib/billing/periods";
 import { buttonVariants } from "@/components/ui/button";
 import type { SubscriptionPlan } from "@/types/db";
+import { LogoMark } from "@/components/brand-logo";
 
-type PlanCard = Pick<SubscriptionPlan, "code" | "name" | "price_kobo" | "review_limit" | "campaign_limit" | "features">;
+type PlanCard = Pick<SubscriptionPlan, "code" | "name" | "price_kobo" | "review_limit" | "campaign_limit" | "features"> & { annual_price_kobo?: number | null };
 
 /** Shown only if the database can't be reached; mirrors the seeded plans. */
 const STATIC_PLANS: PlanCard[] = [
   { code: "free", name: "Free", price_kobo: 0, review_limit: 30, campaign_limit: 1, features: ["basic_analytics", "review_sharing"] },
-  { code: "pro", name: "Pro", price_kobo: 500000, review_limit: 500, campaign_limit: null, features: ["basic_analytics", "review_sharing", "ai_conversation", "ai_analysis", "ai_responses", "insights", "recommendations", "learning", "improvement_plans", "testimonials", "export"] },
-  { code: "business", name: "Business", price_kobo: 1500000, review_limit: 2000, campaign_limit: null, features: ["basic_analytics", "review_sharing", "ai_conversation", "ai_analysis", "ai_responses", "insights", "recommendations", "learning", "improvement_plans", "testimonials", "export", "scorecard", "trends", "branding", "team", "locations", "priority_support"] },
+  { code: "pro", name: "Pro", price_kobo: 500000, annual_price_kobo: 5000000, review_limit: 300, campaign_limit: null, features: ["basic_analytics", "review_sharing", "ai_conversation", "ai_analysis", "ai_responses", "insights", "recommendations", "learning", "improvement_plans", "testimonials", "export"] },
+  { code: "business", name: "Business", price_kobo: 1500000, annual_price_kobo: 15000000, review_limit: 1000, campaign_limit: null, features: ["basic_analytics", "review_sharing", "ai_conversation", "ai_analysis", "ai_responses", "insights", "recommendations", "learning", "improvement_plans", "testimonials", "export", "scorecard", "trends", "branding", "team", "locations", "priority_support"] },
 ];
 
 /** Everyday wording for plan features on the public page. */
@@ -85,7 +87,7 @@ async function loadPlans(): Promise<PlanCard[]> {
   if (!isSupabaseConfigured) return STATIC_PLANS;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("subscription_plans").select("code, name, price_kobo, review_limit, campaign_limit, features").eq("is_active", true).order("sort_order");
+    const { data } = await supabase.from("subscription_plans").select("code, name, price_kobo, annual_price_kobo, review_limit, campaign_limit, features").eq("is_active", true).order("sort_order");
     return data?.length ? (data as PlanCard[]) : STATIC_PLANS;
   } catch {
     return STATIC_PLANS;
@@ -95,7 +97,7 @@ async function loadPlans(): Promise<PlanCard[]> {
 function Logo() {
   return (
     <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-      <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">R</span>
+      <LogoMark />
       {siteConfig.name}
     </Link>
   );
@@ -152,7 +154,7 @@ export default async function Home() {
         {/* Hero */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:py-20 lg:grid-cols-[1.2fr_1fr]">
           <div className="text-center lg:text-left">
-            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">{siteConfig.tagline}</h1>
+            <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Find customers&apos; negative feedback and fix it</h1>
             <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground lg:mx-0">{siteConfig.description}</p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <Link href={startHref} className={buttonVariants({ size: "lg" })}>{user ? "Go to dashboard" : "Start free today"}</Link>
@@ -257,6 +259,11 @@ export default async function Home() {
                   {popular && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">Most popular</span>}
                   <h3 className="font-semibold">{p.name}</h3>
                   <p className="mt-2 text-3xl font-semibold">{p.price_kobo ? formatNaira(p.price_kobo) : "₦0"}<span className="text-sm font-normal text-muted-foreground"> / month</span></p>
+                  {p.price_kobo > 0 && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      or {formatNaira(annualPriceKobo(p))} a year <span className="font-medium text-primary">· 2 months free</span>
+                    </p>
+                  )}
                   <ul className="mt-5 grid flex-1 content-start gap-2 text-sm">
                     {prev && <li className="text-muted-foreground">Everything in {prev.name}, plus:</li>}
                     <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{p.review_limit.toLocaleString()} reviews every month</li>
@@ -272,7 +279,7 @@ export default async function Home() {
               );
             })}
           </div>
-          <p className="mt-6 text-center text-sm text-muted-foreground">Billed monthly. Cancel or change plan any time.</p>
+          <p className="mt-6 text-center text-sm text-muted-foreground">Pay monthly, or pay yearly and get 2 months free. Cancel or change plan any time.</p>
         </section>
 
         {/* FAQ */}

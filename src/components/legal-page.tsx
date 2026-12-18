@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { LogoMark } from "@/components/brand-logo";
 
 /** Shared frame for the Privacy Policy and Terms pages. */
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
@@ -8,7 +9,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       <header className="border-b">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">R</span>
+            <LogoMark />
             {siteConfig.name}
           </Link>
           <nav className="flex gap-4 text-sm text-muted-foreground">

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { signOut } from "@/app/actions/auth";
 import { switchBusiness } from "@/app/actions/business";
+import { LogoMark } from "@/components/brand-logo";
 
 export const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -44,7 +45,7 @@ interface ShellProps {
 function Logo() {
   return (
     <Link href="/dashboard" className="flex items-center gap-2 px-2 font-semibold tracking-tight">
-      <span className="grid size-6 place-items-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">R</span>
+      <LogoMark className="size-6" />
       {siteConfig.name}
     </Link>
   );
