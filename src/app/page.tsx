@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   BarChart3, BedDouble, BellRing, Check, ChevronDown, ClipboardList, Coffee, Languages, Lightbulb, MessageCircle, MessageSquareReply,
@@ -222,13 +223,24 @@ export default async function Home() {
         </section>
 
         {/* Why */}
-        <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:py-20">
+        <section className="mx-auto max-w-5xl px-4 py-16 text-center sm:py-20">
           <h2 className="text-balance text-3xl font-semibold tracking-tight">Hear about bad experiences before Google does</h2>
           <p className="mx-auto mt-4 max-w-2xl text-pretty text-muted-foreground">
             Most people won&apos;t tell you to your face that the food was cold, the wait was long or the price felt too high.
             Reviewsty gives them an easy, private way to tell you, so you can fix small problems before they cost you customers,
             and know exactly what you&apos;re doing right.
           </p>
+          <figure className="mt-10">
+            <Image
+              src="/images/restaurant-qr-table.webp"
+              alt="Two diners at a restaurant table. A card on the table reads “How was your meal? Scan to tell us” with a QR code, and one diner is rating the meal on his phone."
+              width={1600}
+              height={1000}
+              sizes="(min-width: 1024px) 992px, 100vw"
+              className="h-auto w-full rounded-2xl border shadow-sm"
+            />
+            <figcaption className="mt-3 text-sm text-muted-foreground">A QR card on every table. Customers scan, rate and tell you in about a minute.</figcaption>
+          </figure>
         </section>
 
         {/* How it works */}
