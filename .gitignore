@@ -43,3 +43,9 @@ next-env.d.ts
 
 # browser walkthrough output
 /ui-screenshots
+
+# Private sales material (pitch decks contain contact details and prospect names)
+docs/pitch/
+
+# Supabase CLI temporary files
+supabase/.temp/
